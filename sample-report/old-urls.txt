@@ -1,0 +1,19 @@
+# URLs served by http://127.0.0.1:4101 on 2026-12-20, saved by launch-check.
+# After launch: launch-check https://www.example-studio.test --urls old-urls.txt
+/
+/work
+/work/harbour-clinic
+/work/coastal-dental
+/services/healthcare
+/services/websites
+/contact
+/blog
+/post/why-your-clinic-needs-a-faster-site
+/post/five-landing-page-mistakes
+/post/webflow-vs-wordpress
+/post/our-2025-year-in-review
+/about
+/medical
+/team
+/portfolio
+/privacy

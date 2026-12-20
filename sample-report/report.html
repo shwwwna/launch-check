@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>www.example-studio.test rebuild: launch fix plan</title>
+<meta name="claude:search" content="A launch fix plan for a website rebuild, made by launch-check. It lists what to fix before and after the domain switch by priority (P0, P1, P2), each with the problem, the fix and a prompt to copy into Claude Code. White page with a large vermilion block chart of the counts, Lighthouse figures, a launch-day checklist and checklist coverage. Also called a pre-launch audit or migration QA report.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Sofia+Sans+Condensed:wght@800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#111,#f3eee8);--muted:light-dark(#5d5853,#b4aba3);--rule:light-dark(#e5e1dc,#34271f);--code:light-dark(#f7f4f1,#1c1411);--red:#ff4a1c;--on-red:#140b07}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 "Instrument Sans",system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,.n,.fig b,.count{font-family:"Sofia Sans Condensed","Arial Narrow",system-ui,sans-serif;font-weight:800;line-height:1.05}
+h1{font-size:clamp(32px,5vw,52px);margin:0 0 20px;overflow-wrap:break-word}
+h2{font-size:clamp(28px,3.4vw,40px);margin:0}
+h3{font-size:19px;line-height:1.3;margin:0}
+p{margin:0 0 12px}
+a{color:inherit;text-decoration-thickness:1px;text-underline-offset:3px}
+a:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,3vw)}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}html{scroll-padding-top:72px}
+
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);min-height:min(86vh,680px);border-bottom:1px solid var(--rule)}
+.hero-text{padding:44px 40px 56px max(16px,calc((100vw - 1240px) / 2 + 3vw));align-self:start}
+.meta{color:var(--muted);font-size:15px;margin-bottom:28px}
+.lede{font-size:clamp(18px,1.8vw,21px);line-height:1.45;max-width:34em}
+.mass{display:flex;align-items:flex-end;min-height:360px}
+.bar{flex:1;height:var(--h);display:flex;flex-direction:column;gap:6px;padding:18px 18px 20px;background:var(--red);color:var(--on-red);text-decoration:none}
+.bar+.bar{box-shadow:inset 1px 0 0 rgba(0,0,0,.28)}
+.bar.zero{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--red)}
+.n{font-size:clamp(56px,8vw,120px);line-height:.9}
+.t{font-size:15px;line-height:1.3}.t b{display:block;font-size:17px}
+
+.figs{border-bottom:1px solid var(--rule)}
+.figs .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.fig{padding:22px 20px 22px 0;border-right:1px solid var(--rule);margin-right:20px}
+.fig:last-child{border-right:0}
+.fig b{display:block;font-size:clamp(36px,4vw,52px)}.fig b.hot{color:var(--red)}
+.fig span{display:block;font-size:15px}.fig small{display:block;color:var(--muted);font-size:14px}
+.figs p{color:var(--muted);font-size:14px;padding:0 0 18px;margin:0}
+
+nav.links{border-bottom:1px solid var(--rule);background:var(--bg)}
+nav.links .wrap{display:flex;gap:4px 22px;white-space:nowrap}
+nav.links a{flex:none;display:inline-flex;align-items:center;min-height:48px;text-decoration:none;font-weight:600;font-size:15px}
+nav.links a:hover{text-decoration:underline}
+@media(min-width:900px){nav.links{position:sticky;top:0;z-index:5}}
+
+section.block{padding:56px 0 40px;border-bottom:1px solid var(--rule)}
+.head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 24px;align-items:end;margin-bottom:12px}
+.count{font-size:clamp(56px,7vw,96px);line-height:.85;color:var(--red)}
+.intro{max-width:46em;color:var(--muted);margin:10px 0 18px}
+.warn{border:2px solid var(--red);padding:12px 16px;margin:24px 0 0}
+
+.finding{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:10px 48px;padding:28px 0;border-top:1px solid var(--rule)}
+.finding .body{max-width:74ch}
+.ref{display:inline-block;font-size:14px;font-weight:600;padding:1px 7px;border-radius:3px;margin-bottom:8px;border:1.5px solid var(--red)}
+.ref.P0{background:var(--red);color:var(--on-red)}
+.ref.P2{border-color:var(--rule)}
+.note{color:var(--muted)}
+@media(max-width:820px){.finding{grid-template-columns:minmax(0,1fr)}}
+
+.code{margin:16px 0 8px;border:1px solid var(--rule);border-radius:6px;background:var(--code)}
+.code-bar{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:0 0 0 14px;border-bottom:1px solid var(--rule);font-size:14px;color:var(--muted)}
+.code button{font:600 15px/1 "Instrument Sans",system-ui,sans-serif;min-height:44px;padding:0 16px;border:0;border-left:1px solid var(--rule);background:transparent;color:var(--ink);cursor:pointer;border-radius:0 6px 0 0}
+.code button:hover{background:var(--red);color:var(--on-red)}
+pre{margin:0;padding:14px;font:13.5px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;max-height:460px;overflow:auto}
+
+details{margin-top:10px}
+summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:600;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{text-align:left;vertical-align:top;padding:10px 14px 10px 0;border-bottom:1px solid var(--rule)}
+th{font-weight:600;color:var(--muted)}
+td a{font-weight:600}
+
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px 40px;margin-top:20px}
+.steps h3{padding-bottom:10px;border-bottom:3px solid var(--red);margin-bottom:12px}
+.steps ol,ul.plain{margin:0;padding-left:1.3em}.steps li,ul.plain li{margin-bottom:10px}
+@media(max-width:820px){.steps{grid-template-columns:minmax(0,1fr)}}
+
+.shots{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,1fr);gap:24px;margin-top:20px;align-items:start}
+figure{margin:0}figure img{display:block;width:100%;height:auto;max-height:620px;object-fit:cover;object-position:top;border:1px solid var(--rule)}
+figcaption{font-size:14px;color:var(--muted);margin-top:8px}
+@media(max-width:700px){.shots{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.shots figure:nth-child(odd){grid-column:1/-1}}
+
+footer{padding:32px 0 48px;color:var(--muted);font-size:15px}
+
+@media(max-width:760px){
+  .hero{grid-template-columns:minmax(0,1fr);min-height:0}
+  .hero-text{padding:28px 16px 28px}
+  .mass{min-height:0;height:300px}
+  .bar{padding:12px 12px 14px}.n{font-size:56px}.t span{display:none}
+}
+@media(max-width:600px){table{font-size:14px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--rule)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;white-space:normal;color:var(--muted);font-size:13px}.stack td:empty{display:none}}
+@media print{nav.links,.code button{display:none}.hero{min-height:0}pre{max-height:none}}
+</style>
+</head>
+<body id="top">
+<header class="hero">
+  <div class="hero-text">
+    <p class="meta">2026-12-20 · preview 127.0.0.1:4102 against live 127.0.0.1:4101 · launch-check 0.1.0</p>
+    <h1>www.example-studio.test rebuild: launch fix plan</h1>
+    <p class="lede">The Astro rebuild can replace the Webflow site once nine P0 items are fixed. Three would hurt on day one: the contact form can&#39;t send, analytics would stop and 4 URLs from the live site would return 404.</p>
+    <p>Mobile speed is within budget (Performance 100 against 80).</p>
+    <p class="note">Using the prompts: each fix has a prompt to paste into Claude Code at the repo root. Run one at a time on a branch, read the diff, and check the Cloudflare Pages preview before merging. Each prompt ends with a way to verify it.</p>
+    
+  </div>
+  <div class="mass" role="img" aria-label="9 P0, 8 P1, 6 P2"><a class="bar" style="--h:94%" href="#p0"><span class="n">9</span><span class="t"><b>P0</b><span>before the DNS switch</span></span></a><a class="bar" style="--h:84%" href="#p1"><span class="n">8</span><span class="t"><b>P1</b><span>launch week or the fortnight after</span></span></a><a class="bar" style="--h:63%" href="#p2"><span class="n">6</span><span class="t"><b>P2</b><span>ongoing</span></span></a></div>
+</header>
+<section class="figs"><div class="wrap"><div class="row"><div class="fig"><b>100</b><span>Performance, mobile</span><small>Desktop 100</small></div><div class="fig"><b>100</b><span>Accessibility, mobile</span><small>Desktop 100</small></div><div class="fig"><b>96</b><span>Best practices, mobile</span><small>Desktop 96</small></div><div class="fig"><b>100</b><span>SEO, mobile</span><small>Desktop 100</small></div><div class="fig"><b>0.8 s</b><span>Largest paint, mobile</span><small>Target under 2.5 s</small></div><div class="fig"><b>0 ms</b><span>Blocking time, mobile</span><small>Target under 200 ms</small></div></div><p>Lighthouse 13.9.1 on the preview homepage. Scores move a few points between runs.</p></div></section>
+<nav class="links scroll" aria-label="Sections"><div class="wrap"><a href="#p0">P0 (9)</a><a href="#p1-speed">P1 speed (1)</a><a href="#p1">P1 (7)</a><a href="#p2">P2 (6)</a><a href="#screens">Screens</a><a href="#people">Needs a person</a><a href="#launch-day">Launch day</a><a href="#redirects">Redirects</a><a href="#coverage">Coverage</a></div></nav>
+<main>
+<section class="block" id="p0"><div class="wrap"><div class="head"><h2>P0: fix before the DNS switch</h2><div class="count" aria-hidden="true">9</div></div><p class="intro">Nine items. P0.1 to P0.3 lose leads, data or rankings on day one; the rest break later or mislead.</p>
+<article class="finding" id="p0-1">
+  <div><span class="ref P0">P0.1</span><h3>The contact form can&#39;t send</h3></div>
+  <div class="body">
+    <p><b>Problem:</b> /contact/ posts to Web3Forms, but the access key is still &quot;[PLACEHOLDER: Web3Forms access key]&quot;. Every enquiry would fail.</p>
+    <p><b>Fix:</b> create a Web3Forms access key for the inbox that should receive enquiries, add it as a Cloudflare Pages environment variable (Production and Preview), redeploy, then send a real test enquiry.</p>
+    <div class="code"><div class="code-bar"><span>Prompt for Claude Code</span><button type="button" data-copy="code-1">Copy</button></div><pre id="code-1">The form on /contact/ posts to Web3Forms, but access_key is &quot;[PLACEHOLDER: Web3Forms access key]&quot;, so every submission is rejected.
+
+1. Read the key from an environment variable: render import.meta.env.PUBLIC_WEB3FORMS_KEY into the hidden access_key input instead of the hard-coded value.
+2. Fail the build with a clear message if PUBLIC_WEB3FORMS_KEY is missing or isn&#39;t a UUID, so a placeholder can&#39;t ship again.
+3. Add PUBLIC_WEB3FORMS_KEY= to .env.example. Keep the real key out of the repo; I&#39;ll add it in Cloudflare Pages &gt; Settings &gt; Environment variables for Production and Preview.
+
+Verify: build without the variable and confirm it fails with that message; build with a test UUID and confirm the rendered access_key matches it. After the real key is added and the site redeployed, send a test enquiry from /contact/ and confirm it arrives.</pre></div>
+    <details><summary>Evidence: 1 row</summary><table class="stack"><thead><tr><th>Form</th><th>Pages</th><th>Problem</th></tr></thead><tbody><tr><td data-l="Form">https://api.web3forms.com/submit</td><td data-l="Pages">/contact/</td><td data-l="Problem">posts to Web3Forms, but the access key is still &quot;[PLACEHOLDER: Web3Forms access key]&quot;</td></tr></tbody></table></details>
+  </div>
+</article>
+<article class="finding" id="p0-2">
+  <div><span class="ref P0">P0.2</span><h3>Analytics would stop at launch</h3></div>
+  <div class="body">
+    <p><b>Problem:</b> the live site runs Google Tag Manager (GTM-TEST123), GA4 (G-TESTGA4X1) and the Meta Pixel (1234567890123456). On Webflow, GA4 and the Meta Pixel are often added through the built-in integrations (Site settings &gt; Integrations) rather than custom code; if so, copying the custom code won&#39;t bring them across. The new site has no tracking at all.</p>
+    <p><b>Fix:</b> add GTM only. Then, in GTM, make sure GA4 and the Meta Pixel each fire once on every page, and publish the container. Check GTM before launch so nothing fires twice.</p>
+    <div class="code"><div class="code-bar"><span>Prompt for Claude Code</span><button type="button" data-copy="code-2">Copy</button></div><pre id="code-2">Add Google Tag Manager container GTM-TEST123 to every page: the script as high in the &lt;head&gt; as possible, and the noscript iframe immediately after &lt;body&gt; opens. Keep the container ID in one constant in the site config. Do not add gtag.js or the Meta Pixel directly; they will be configured inside GTM.
+
+Verify: build, then confirm GTM-TEST123 appears once in the head and once in the noscript on the homepage, /contact/ and /work/harbour-clinic/.</pre></div>
+    <details><summary>Evidence: 3 rows</summary><table class="stack"><thead><tr><th>Tag</th><th>Live site</th><th>Preview</th></tr></thead><tbody><tr><td data-l="Tag">Google Tag Manager GTM-TEST123</td><td data-l="Live site">17 pages</td><td data-l="Preview">missing</td></tr><tr><td data-l="Tag">GA4 G-TESTGA4X1</td><td data-l="Live site">17 pages</td><td data-l="Preview">missing</td></tr><tr><td data-l="Tag">Meta Pixel 1234567890123456</td><td data-l="Live site">17 pages</td><td data-l="Preview">missing</td></tr></tbody></table></details>
+  </div>
+</article>
+<article class="finding" id="p0-3">
+  <div><span class="ref P0">P0.3</span><h3>Four old URLs return 404</h3></div>
+  <div class="body">
+    <p><b>Problem:</b> 4 URLs that work on the live site have no page or redirect on the new site: 3 under /post/ and 1 under /services/. Any links or rankings they have would be lost.</p>
+    <p><b>Fix:</b> add 301s. The table suggests a target for 3 of them, written without a trailing slash to match the live site&#39;s URLs; check any not marked high. One has no close match, so pick its target by hand. Before launch, also run GA4&#39;s top landing pages and Search Console&#39;s indexed URLs through --urls, in case older URLs exist outside the sitemap.</p>
+    <div class="code"><div class="code-bar"><span>Prompt for Claude Code</span><button type="button" data-copy="code-3">Copy</button></div><pre id="code-3">Add these permanent redirects to public/_redirects (one &quot;from to 301&quot; rule per line), keeping any existing rules:
+
+/post/why-your-clinic-needs-a-faster-site /post/clinic-site-speed 301
+/post/five-landing-page-mistakes /post/landing-page-mistakes 301
+/post/webflow-vs-wordpress /post/webflow-vs-wordpress-2026 301
+
+These had no close match on the new site. Ask me which page each should go to before adding a rule:
+
+/services/healthcare
+
+Verify: deploy the preview, then run curl -sI on each old URL and confirm a single 301 whose location returns 200.</pre></div>
+    <details><summary>Evidence: 4 rows</summary><table class="stack"><thead><tr><th>Old URL</th><th>Found via</th><th>New site</th><th>Suggested target</th></tr></thead><tbody><tr><td data-l="Old URL">/services/healthcare</td><td data-l="Found via">sitemap</td><td data-l="New site">404</td><td data-l="Suggested target">no close match</td></tr><tr><td data-l="Old URL">/post/why-your-clinic-needs-a-faster-site</td><td data-l="Found via">sitemap, link</td><td data-l="New site">404</td><td data-l="Suggested target">/post/clinic-site-speed (medium)</td></tr><tr><td data-l="Old URL">/post/five-landing-page-mistakes</td><td data-l="Found via">sitemap, link</td><td data-l="New site">404</td><td data-l="Suggested target">/post/landing-page-mistakes (high)</td></tr><tr><td data-l="Old URL">/post/webflow-vs-wordpress</td><td data-l="Found via">sitemap, link</td><td data-l="New site">404</td><td data-l="Suggested target">/post/webflow-vs-wordpress-2026 (high)</td></tr></tbody></table></details>
+  </div>
+</article>
+<article class="finding" id="p0-4">
+  <div><span class="ref P0">P0.4</span><h3>Trailing slashes conflict</h3></div>
+  <div class="body">
+    <p><b>Problem:</b> the live site&#39;s URLs have no trailing slash (/work), but the preview serves pages at /work/ and Cloudflare Pages 308-redirects /work to /work/. Sitemap URLs and canonicals use /work/; internal links (16 unique paths) mix both (7 /work, 9 /work/). Launching as-is changes every URL Google has indexed and sends mixed signals.</p>
+    <p><b>Fix:</b> no trailing slash everywhere, matching the live site.</p>
+    <div class="code"><div class="code-bar"><span>Prompt for Claude Code</span><button type="button" data-copy="code-4">Copy</button></div><pre id="code-4">Make every URL match the live site, which uses no trailing slash (/work).
+
+1. In astro.config.mjs set trailingSlash: &#39;never&#39; and build: { format: &#39;file&#39; }.
+2. Make canonical URLs and sitemap entries https://www.example-studio.test&lt;path&gt; with no .html and no trailing slash. The homepage stays https://www.example-studio.test/.
+3. Remove trailing slashes from internal links in components and Markdown content, and from targets in public/_redirects.
+
+Verify: build, then confirm dist contains work.html and services/astro.html and no work/index.html; no canonical ends in &quot;/&quot; (except the homepage) or contains &quot;.html&quot;; sitemap URLs match the canonicals. After deploy, curl -sI &lt;preview&gt;/work returns 200 and &lt;preview&gt;/work/ redirects to /work.</pre></div>
+    <details><summary>Evidence: 8 rows</summary><table class="stack"><thead><tr><th>Signal</th><th>Form used</th><th>Count</th></tr></thead><tbody><tr><td data-l="Signal">Live site URLs</td><td data-l="Form used">/work</td><td data-l="Count">16</td></tr><tr><td data-l="Signal">Preview pages (after redirects)</td><td data-l="Form used">/work/</td><td data-l="Count">14</td></tr><tr><td data-l="Signal">Preview internal links</td><td data-l="Form used">mostly /work/ (7 /work, 9 /work/)</td><td data-l="Count">16</td></tr><tr><td data-l="Signal">Preview sitemap URLs</td><td data-l="Form used">/work/</td><td data-l="Count">15</td></tr><tr><td data-l="Signal">Preview canonicals</td><td data-l="Form used">/work/</td><td data-l="Count">14</td></tr><tr><td data-l="Signal">Requesting /work</td><td data-l="Form used">308 to /work/</td><td data-l="Count"></td></tr><tr><td data-l="Signal">Requesting /blog</td><td data-l="Form used">308 to /blog/</td><td data-l="Count"></td></tr><tr><td data-l="Signal">Requesting /about</td><td data-l="Form used">308 to /about/</td><td data-l="Count"></td></tr></tbody></table></details>
+  </div>
+</article>
+<article class="finding" id="p0-5">
+  <div><span class="ref P0">P0.5</span><h3>One canonical points at the preview domain</h3></div>
+  <div class="body">
+    <p><b>Problem:</b> on /services/astro/ the canonical URL is on 127.0.0.1:4102. After launch it would tell Google the real page is the preview copy.</p>
+    <p><b>Fix:</b> build every canonical from the production domain (www.example-studio.test).</p>
+    <div class="code"><div class="code-bar"><span>Prompt for Claude Code</span><button type="button" data-copy="code-5">Copy</button></div><pre id="code-5">Canonical URLs must use the production domain, never 127.0.0.1:4102.
+
+1. In astro.config.mjs set site: &#39;https://www.example-studio.test&#39;.
+2. Build canonicals from it (new URL(Astro.url.pathname, Astro.site)), not from the request URL.
+3. Search src/ for hard-coded &quot;127.0.0.1:4102&quot; and replace each with the site setting.
+
+Verify: build, then grep -r &quot;127.0.0.1:4102&quot; dist/ returns nothing.</pre></div>
+    <details><summary>Evidence: 1 row</summary><table class="stack"><thead><tr><th>Page</th><th>Canonical</th></tr></thead><tbody><tr><td data-l="Page">/services/astro/</td><td data-l="Canonical">http://127.0.0.1:4102/services/astro/</td></tr></tbody></table></details>
+  </div>
+</article>
+<article class="finding" id="p0-6">
+  <div><span class="ref P0">P0.6</span><h3>/medical/ loads its images from another Webflow site</h3></div>
+  <div class="body">
+    <p><b>Problem:</b> /medical/ has 36 file references (images, with srcset variants) on cdn.prod.website-files.com under site ID 6a7b8c9d0e1f2a3b4c5d6e7f, a different Webflow site from the live one (64a1b2c3d4e5f60718293a4b). They break if that site or its assets are deleted, and they skip Astro&#39;s image optimisation.</p>
+    <p><b>Fix:</b> self-host them before any Webflow site is cancelled.</p>
+    <div class="code"><div class="code-bar"><span>Prompt for Claude Code</span><button type="button" data-copy="code-6">Copy</button></div><pre id="code-6">Self-host every file this site loads from cdn.prod.website-files.com (used on /medical/).
+
+1. Find every reference to &quot;cdn.prod.website-files.com&quot; in src/ and public/, including srcset attributes, CSS url() rules and content files.
+2. Download each file into src/assets/ (in a folder per page) and render images with Astro&#39;s &lt;Image&gt; or &lt;Picture&gt; component, so they get resized and served as modern formats. Files that must keep a fixed URL (PDFs, the favicon) go in public/.
+3. Keep the alt text and dimensions the current markup has.
+
+Verify: build, then grep -r &quot;cdn.prod.website-files.com&quot; src/ public/ dist/ returns nothing, and loading /medical/ with DevTools Network open shows no requests to cdn.prod.website-files.com.</pre></div>
+    <details><summary>Evidence: 36 rows</summary><table class="stack"><thead><tr><th>File</th><th>Used on</th></tr></thead><tbody><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e01_clinic-1.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e01_clinic-1-p-500.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e01_clinic-1-p-800.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e02_clinic-2.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e02_clinic-2-p-500.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e02_clinic-2-p-800.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e03_clinic-3.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e03_clinic-3-p-500.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e03_clinic-3-p-800.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e04_clinic-4.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e04_clinic-4-p-500.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e04_clinic-4-p-800.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e05_clinic-5.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e05_clinic-5-p-500.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e05_clinic-5-p-800.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e06_clinic-6.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e06_clinic-6-p-500.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e06_clinic-6-p-800.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e07_clinic-7.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e07_clinic-7-p-500.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e07_clinic-7-p-800.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e08_clinic-8.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e08_clinic-8-p-500.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e08_clinic-8-p-800.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e09_clinic-9.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e09_clinic-9-p-500.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e09_clinic-9-p-800.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e10_clinic-10.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e10_clinic-10-p-500.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e10_clinic-10-p-800.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e11_clinic-11.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e11_clinic-11-p-500.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e11_clinic-11-p-800.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e12_clinic-12.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e12_clinic-12-p-500.jpg</td><td data-l="Used on">/medical/</td></tr><tr><td data-l="File">https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e12_clinic-12-p-800.jpg</td><td data-l="Used on">/medical/</td></tr></tbody></table></details>
+  </div>
+</article>
+<article class="finding" id="p0-7">
+  <div><span class="ref P0">P0.7</span><h3>The bare domain depends on Webflow</h3></div>
+  <div class="body">
+    <p><b>Problem:</b> example-studio.test (no www) points at Webflow (A record 198.202.211.1), and Webflow does the redirect to www; www is a CNAME to cdn.webflow.com. DNS is at SiteGround and email is Google Workspace. When the Webflow plan ends, the bare domain stops working unless the records move first.</p>
+    <p><b>Fix:</b> move the nameservers to Cloudflare (free plan), add both domains to the Pages project, and add a redirect rule from the bare domain to www. Cloudflare Pages can only serve a bare domain whose DNS is on Cloudflare. Copy every SiteGround record across first, especially MX and the email TXT records; steps are in the launch-day checklist.</p>
+    <p class="note">No prompt: this is DNS work.</p>
+    <details><summary>Evidence: 10 rows</summary><table class="stack"><thead><tr><th>Name</th><th>Type</th><th>Value</th></tr></thead><tbody><tr><td data-l="Name">example-studio.test</td><td data-l="Type">A</td><td data-l="Value">198.202.211.1</td></tr><tr><td data-l="Name">example-studio.test</td><td data-l="Type">NS</td><td data-l="Value">ns1.siteground.net</td></tr><tr><td data-l="Name">example-studio.test</td><td data-l="Type">NS</td><td data-l="Value">ns2.siteground.net</td></tr><tr><td data-l="Name">example-studio.test</td><td data-l="Type">MX</td><td data-l="Value">1 aspmx.l.google.com</td></tr><tr><td data-l="Name">example-studio.test</td><td data-l="Type">MX</td><td data-l="Value">5 alt1.aspmx.l.google.com</td></tr><tr><td data-l="Name">example-studio.test</td><td data-l="Type">MX</td><td data-l="Value">10 alt3.aspmx.l.google.com</td></tr><tr><td data-l="Name">example-studio.test</td><td data-l="Type">TXT</td><td data-l="Value">v=spf1 include:_spf.google.com ~all</td></tr><tr><td data-l="Name">example-studio.test</td><td data-l="Type">TXT</td><td data-l="Value">google-site-verification=Xx1Yy2Zz3-example-verification-token</td></tr><tr><td data-l="Name">www.example-studio.test</td><td data-l="Type">CNAME</td><td data-l="Value">cdn.webflow.com</td></tr><tr><td data-l="Name">_dmarc.example-studio.test</td><td data-l="Type">TXT</td><td data-l="Value">v=DMARC1; p=none; rua=mailto:dmarc-reports@example-studio.test</td></tr></tbody></table></details>
+  </div>
+</article>
+<article class="finding" id="p0-8">
+  <div><span class="ref P0">P0.8</span><h3>127.0.0.1:4102 can be indexed</h3></div>
+  <div class="body">
+    <p><b>Problem:</b> robots.txt allows everything and there&#39;s no noindex header. The canonicals point to the live domain, which limits the damage, but the 127.0.0.1:4102 copy stays online after launch.</p>
+    <p><b>Fix:</b> send X-Robots-Tag: noindex on the preview hostname only, so it never reaches www.example-studio.test.</p>
+    <div class="code"><div class="code-bar"><span>Prompt for Claude Code</span><button type="button" data-copy="code-7">Copy</button></div><pre id="code-7">Keep the pages.dev hostnames out of search results without affecting the real domain. Add to public/_headers:
+
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+https://:version.:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+These rules only match pages.dev hostnames. Don&#39;t add a robots meta tag or a Disallow to robots.txt; both would ship to production.
+
+Verify: after deploy, curl -sI http://127.0.0.1:4102/ shows x-robots-tag: noindex. After launch, curl -sI https://www.example-studio.test/ must not.</pre></div>
+    
+  </div>
+</article>
+<article class="finding" id="p0-9">
+  <div><span class="ref P0">P0.9</span><h3>The footer Instagram section is blank</h3></div>
+  <div class="body">
+    <p><b>Problem:</b> the Elfsight widget fails with APP_VIEWS_LIMIT_REACHED, leaving an empty block under &quot;Instagram&quot; on every page. That code means the Elfsight plan&#39;s view limit is used up, so the widget stops rendering until the limit resets or the plan is upgraded.</p>
+    <p><b>Fix:</b> decide whether to keep Elfsight (upgrade the plan) or replace the widget with a static section; either way, never leave an empty block.</p>
+    <div class="code"><div class="code-bar"><span>Prompt for Claude Code</span><button type="button" data-copy="code-8">Copy</button></div><pre id="code-8">The footer Instagram section is an Elfsight widget that renders empty (console: APP_VIEWS_LIMIT_REACHED).
+
+Ask me first which way to go:
+A. Keep Elfsight: I upgrade the plan, and you change no code.
+B. Replace it: build a static component that shows six recent images from src/assets/instagram/ in a grid, each linking to the profile, then remove the Elfsight script and container.
+
+Either way, make the section disappear if it has no content, so a failed embed never leaves a blank block.
+
+Verify: load the homepage at 390px and 1440px wide and confirm the section shows images (or is absent), with no Elfsight errors in the console.</pre></div>
+    <details><summary>Evidence: 6 rows</summary><table class="stack"><thead><tr><th>Page</th><th>Widget</th><th>Element</th></tr></thead><tbody><tr><td data-l="Page">/</td><td data-l="Widget">Elfsight</td><td data-l="Element">div.elfsight-app-5c1e2b3a-7d4f-4e2a-9b1c-0f6e8d2a4b7c</td></tr><tr><td data-l="Page">/work/</td><td data-l="Widget">Elfsight</td><td data-l="Element">div.elfsight-app-5c1e2b3a-7d4f-4e2a-9b1c-0f6e8d2a4b7c</td></tr><tr><td data-l="Page">/services/web-design/</td><td data-l="Widget">Elfsight</td><td data-l="Element">div.elfsight-app-5c1e2b3a-7d4f-4e2a-9b1c-0f6e8d2a4b7c</td></tr><tr><td data-l="Page">/about/</td><td data-l="Widget">Elfsight</td><td data-l="Element">div.elfsight-app-5c1e2b3a-7d4f-4e2a-9b1c-0f6e8d2a4b7c</td></tr><tr><td data-l="Page">/blog/</td><td data-l="Widget">Elfsight</td><td data-l="Element">div.elfsight-app-5c1e2b3a-7d4f-4e2a-9b1c-0f6e8d2a4b7c</td></tr><tr><td data-l="Page">/contact/</td><td data-l="Widget">Elfsight</td><td data-l="Element">div.elfsight-app-5c1e2b3a-7d4f-4e2a-9b1c-0f6e8d2a4b7c</td></tr></tbody></table></details>
+  </div>
+</article></div></section>
+<section class="block" id="p1-speed"><div class="wrap"><div class="head"><h2>P1: mobile speed</h2></div><p class="intro">Targets: mobile Performance 80 or higher, LCP under 2.5 s, total blocking time under 200 ms. Today they are 100, 0.8 s and 0 ms.</p>
+<article class="finding" id="p1-1">
+  <div><span class="ref P1">P1.1</span><h3>Cache static files</h3></div>
+  <div class="body">
+    <p><b>Problem:</b> fingerprinted files in /_astro are served with public, max-age=0, must-revalidate, so repeat visits and page changes re-check everything (2 files checked).</p>
+    <p><b>Fix:</b> cache fingerprinted files for a year; their names change whenever their content does.</p>
+    <div class="code"><div class="code-bar"><span>Prompt for Claude Code</span><button type="button" data-copy="code-9">Copy</button></div><pre id="code-9">Add to public/_headers:
+
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+Only fingerprinted build output goes under this rule; leave HTML and files in public/ on the default.
+
+Verify: after deploy, curl -sI &lt;preview&gt;/_astro/site.B7xQ2mLp.css shows cache-control: public, max-age=31536000, immutable, and curl -sI &lt;preview&gt;/ doesn&#39;t.</pre></div>
+    <details><summary>Evidence: 2 rows</summary><table class="stack"><thead><tr><th>File</th><th>Cache-Control</th></tr></thead><tbody><tr><td data-l="File">/_astro/site.B7xQ2mLp.css</td><td data-l="Cache-Control">public, max-age=0, must-revalidate</td></tr><tr><td data-l="File">/_astro/hero.Dk3jR9sQ.svg</td><td data-l="Cache-Control">public, max-age=0, must-revalidate</td></tr></tbody></table></details>
+  </div>
+</article></div></section>
+<section class="block" id="p1"><div class="wrap"><div class="head"><h2>P1: launch week</h2><div class="count" aria-hidden="true">7</div></div>
+<article class="finding" id="p1-2">
+  <div><span class="ref P1">P1.2</span><h3>Placeholder text is still on /post/our-2025-year-in-review/</h3></div>
+  <div class="body">
+    <p><b>Problem:</b> /post/our-2025-year-in-review/ shows &quot;Lorem ipsum&quot; (&quot;...025 was our busiest year yet. Lorem ipsum dolor sit amet, consectetur a...&quot;).</p>
+    <p><b>Fix:</b> replace it with the real copy, or unpublish the page until it exists.</p>
+    <div class="code"><div class="code-bar"><span>Prompt for Claude Code</span><button type="button" data-copy="code-10">Copy</button></div><pre id="code-10">Placeholder text is still published:
+
+/post/our-2025-year-in-review/: &quot;Lorem ipsum&quot;
+
+Find each in the source or content files. Don&#39;t invent copy: list each spot with its surrounding text and ask me for the real wording, or mark the page as a draft so it doesn&#39;t build.
+
+Verify: build, then grep -ri &quot;lorem ipsum\|\[placeholder&quot; dist/ returns nothing.</pre></div>
+    <details><summary>Evidence: 1 row</summary><table class="stack"><thead><tr><th>Page</th><th>Text</th><th>Context</th></tr></thead><tbody><tr><td data-l="Page">/post/our-2025-year-in-review/</td><td data-l="Text">Lorem ipsum</td><td data-l="Context">025 was our busiest year yet. Lorem ipsum dolor sit amet, consectetur a</td></tr></tbody></table></details>
+  </div>
+</article>
+<article class="finding" id="p1-3">
+  <div><span class="ref P1">P1.3</span><h3>Content on /about/ stays invisible</h3></div>
+  <div class="body">
+    <p><b>Problem:</b> an element on /about/ still carries Webflow&#39;s starting style (opacity 0 or hidden) and a data-w-id attribute. The Webflow script that animates it in isn&#39;t on the new site, so it never appears.</p>
+    <p><b>Fix:</b> remove the leftover attributes and inline styles, or replace them with an animation that starts visible.</p>
+    <div class="code"><div class="code-bar"><span>Prompt for Claude Code</span><button type="button" data-copy="code-11">Copy</button></div><pre id="code-11">Find every element in src/ with a data-w-id attribute (pages: /about/). Remove data-w-id and any inline style that hides it (opacity: 0, visibility: hidden, or an off-screen transform). If the reveal animation matters, add a CSS one that starts visible and respects prefers-reduced-motion.
+
+Verify: build, then grep -r &quot;data-w-id&quot; src/ dist/ returns nothing, and the content shows with JavaScript disabled.</pre></div>
+    <details><summary>Evidence: 1 row</summary><table class="stack"><thead><tr><th>Page</th><th>Hidden elements</th><th>Found by</th></tr></thead><tbody><tr><td data-l="Page">/about/</td><td data-l="Hidden elements">1</td><td data-l="Found by">rendered page</td></tr></tbody></table></details>
+  </div>
+</article>
+<article class="finding" id="p1-4">
+  <div><span class="ref P1">P1.4</span><h3>/work/ scrolls sideways on phones</h3></div>
+  <div class="body">
+    <p><b>Problem:</b> /work/ is 830px wider than a 390px screen (901px at 320px); the element sticking out is &lt;div.client-logos&gt;. Visitors can drag the page sideways while scrolling.</p>
+    <p><b>Fix:</b> constrain the element to the screen width.</p>
+    <div class="code"><div class="code-bar"><span>Prompt for Claude Code</span><button type="button" data-copy="code-12">Copy</button></div><pre id="code-12">On /work/, the page is wider than the screen at 390px and 320px; the element sticking out is &lt;div.client-logos&gt;. Fix the element&#39;s width (max-width: 100%, flexible grid tracks, or wrapping long words and URLs). Don&#39;t hide the overflow on &lt;body&gt; or &lt;html&gt;.
+
+Verify: open the page at 320px and 390px wide; document.documentElement.scrollWidth must equal clientWidth.</pre></div>
+    <details><summary>Evidence: 2 rows</summary><table class="stack"><thead><tr><th>Page</th><th>Screen</th><th>Too wide by</th><th>Element</th></tr></thead><tbody><tr><td data-l="Page">/work/</td><td data-l="Screen">390px</td><td data-l="Too wide by">830px</td><td data-l="Element">div.client-logos</td></tr><tr><td data-l="Page">/work/</td><td data-l="Screen">320px</td><td data-l="Too wide by">901px</td><td data-l="Element">div.client-logos</td></tr></tbody></table></details>
+  </div>
+</article>
+<article class="finding" id="p1-5">
+  <div><span class="ref P1">P1.5</span><h3>One old URL uses a temporary redirect</h3></div>
+  <div class="body">
+    <p><b>Problem:</b> /team redirects with a 302 to /about/. A 302 tells search engines the move is temporary, so the old URL keeps its place and the new page doesn&#39;t inherit it.</p>
+    <p><b>Fix:</b> make it a 301.</p>
+    <div class="code"><div class="code-bar"><span>Prompt for Claude Code</span><button type="button" data-copy="code-13">Copy</button></div><pre id="code-13">In public/_redirects, make these redirects permanent (301): /team.
+
+Verify: curl -sI each old URL on the preview and confirm the first response is a 301.</pre></div>
+    <details><summary>Evidence: 1 row</summary><table class="stack"><thead><tr><th>Old URL</th><th>Hops</th><th>Ends at</th></tr></thead><tbody><tr><td data-l="Old URL">/team</td><td data-l="Hops">302 to /about/</td><td data-l="Ends at">/about/</td></tr></tbody></table></details>
+  </div>
+</article>
+<article class="finding" id="p1-6">
+  <div><span class="ref P1">P1.6</span><h3>One old URL redirects more than once</h3></div>
+  <div class="body">
+    <p><b>Problem:</b> /portfolio redirects twice: 301 to /work, then 308 to /work/. Each extra hop costs time and some link value. The last hop only adds or removes a trailing slash.</p>
+    <p><b>Fix:</b> point the redirect straight at the final URL. Fixing the trailing-slash behaviour removes the extra hop too.</p>
+    <div class="code"><div class="code-bar"><span>Prompt for Claude Code</span><button type="button" data-copy="code-14">Copy</button></div><pre id="code-14">In public/_redirects, point these redirects straight at their final URL:
+
+/portfolio /work 301
+
+Verify: each old URL now returns one 301 to a page that returns 200.</pre></div>
+    <details><summary>Evidence: 1 row</summary><table class="stack"><thead><tr><th>Old URL</th><th>Hops</th><th>Ends at</th></tr></thead><tbody><tr><td data-l="Old URL">/portfolio</td><td data-l="Hops">301 to /work, then 308 to /work/</td><td data-l="Ends at">/work/</td></tr></tbody></table></details>
+  </div>
+</article>
+<article class="finding" id="p1-7">
+  <div><span class="ref P1">P1.7</span><h3>One internal link is broken</h3></div>
+  <div class="body">
+    <p><b>Problem:</b> /about/ links to /team-old, which returns 404.</p>
+    <p><b>Fix:</b> point the link at a page that exists, or remove it.</p>
+    <div class="code"><div class="code-bar"><span>Prompt for Claude Code</span><button type="button" data-copy="code-15">Copy</button></div><pre id="code-15">Fix these broken internal links. For each, find the link in the source (components, layouts or Markdown content), work out which existing page it meant, and update it; if no page fits, remove the link and tell me.
+
+/team-old (404), linked from /about/
+
+Verify: build, then confirm none of these paths appears as a link target in dist.</pre></div>
+    <details><summary>Evidence: 1 row</summary><table class="stack"><thead><tr><th>Broken target</th><th>Status</th><th>Linked from</th></tr></thead><tbody><tr><td data-l="Broken target">/team-old</td><td data-l="Status">404</td><td data-l="Linked from">/about/</td></tr></tbody></table></details>
+  </div>
+</article>
+<article class="finding" id="p1-8">
+  <div><span class="ref P1">P1.8</span><h3>One sitemap URL doesn&#39;t return 200</h3></div>
+  <div class="body">
+    <p><b>Problem:</b> /services/old-offer/ returns 404. A sitemap should list only final URLs that return 200; errors here make Google trust it less.</p>
+    <p><b>Fix:</b> remove missing pages from the sitemap and list redirected ones by their final URL.</p>
+    <div class="code"><div class="code-bar"><span>Prompt for Claude Code</span><button type="button" data-copy="code-16">Copy</button></div><pre id="code-16">These sitemap entries don&#39;t return 200:
+
+/services/old-offer/: 404
+
+Find where each comes from (a page file, a content entry, or the sitemap config&#39;s customPages) and remove it, or replace it with the page&#39;s final URL.
+
+Verify: build, then confirm none of these paths is in the sitemap files.</pre></div>
+    <details><summary>Evidence: 1 row</summary><table class="stack"><thead><tr><th>Sitemap URL</th><th>Result</th></tr></thead><tbody><tr><td data-l="Sitemap URL">/services/old-offer/</td><td data-l="Result">404</td></tr></tbody></table></details>
+  </div>
+</article></div></section>
+<section class="block" id="p2"><div class="wrap"><div class="head"><h2>P2: polish and hygiene</h2><div class="count" aria-hidden="true">6</div></div><p class="intro">6 small issues. The prompt below covers 5; the other needs a person.</p><table class="stack"><thead><tr><th>Ref</th><th>Issue</th><th>Where</th><th>Fix</th></tr></thead><tbody><tr><td data-l="Ref">P2.1</td><td data-l="Issue">One image has a camera-default file name</td><td data-l="Where">/about/</td><td data-l="Fix">rename it to describe the image (harbour-clinic-reception.jpg).</td></tr><tr><td data-l="Ref">P2.2</td><td data-l="Issue">Pages sharing the same title</td><td data-l="Where">&quot;Project | Example Studio&quot; on /work/harbour-clinic/ and /work/coastal-dental/</td><td data-l="Fix">a unique title per page, usually from the page or project name.</td></tr><tr><td data-l="Ref">P2.3</td><td data-l="Issue">No meta description</td><td data-l="Where">/about/</td><td data-l="Fix">write one of 120 to 155 characters.</td></tr><tr><td data-l="Ref">P2.4</td><td data-l="Issue">Images without alt text</td><td data-l="Where">1 image on /about/</td><td data-l="Fix">describe each image in alt; use alt=&quot;&quot; for purely decorative ones.</td></tr><tr><td data-l="Ref">P2.5</td><td data-l="Issue">The &quot;LinkedIn&quot; link goes nowhere</td><td data-l="Where">&quot;LinkedIn&quot; on every page</td><td data-l="Fix">give each its real destination, or make it a button if it opens something.</td></tr><tr><td data-l="Ref">P2.6</td><td data-l="Issue">Email authentication is incomplete</td><td data-l="Where">DMARC is p=none (monitoring only) and no DKIM record at google._domainkey</td><td data-l="Fix">turn on DKIM in the Google Admin console (Apps &gt; Google Workspace &gt; Gmail &gt; Authenticate email), publish the TXT record it gives, then move DMARC to p=quarantine once the reports look clean. Do this after the nameserver move so it is only done once.</td></tr></tbody></table><div class="code"><div class="code-bar"><span>One prompt for the P2 items</span><button type="button" data-copy="code-17">Copy</button></div><pre id="code-17">Work through these small fixes in order. Each ends with its own check. Stop and ask me if one needs a decision.
+
+1. One image has a camera-default file name (P2.1)
+Rename these image files to describe what they show, in lowercase words joined by hyphens, and update every reference in the source:
+
+IMG_4821.png (used on /about/)
+
+Verify: build, then confirm the old file names no longer appear in dist/ and the images still load.
+
+2. Pages sharing the same title (P2.2)
+These pages share a title:
+
+&quot;Project | Example Studio&quot;: /work/harbour-clinic/, /work/coastal-dental/
+
+Give each page a unique title built from its own name (for project and post pages, the entry&#39;s title followed by the site name). Don&#39;t change H1s or slugs.
+
+Verify: build, then confirm no two HTML files in dist share a &lt;title&gt;.
+
+3. No meta description (P2.3)
+Write a meta description of 120 to 155 characters for /about/, from the page&#39;s existing text with no new claims, and set og:description to match.
+
+Verify: build, then confirm each of those pages has a meta description in that range.
+
+4. Images without alt text (P2.4)
+Add alt text to these images: a short description of what each shows, or alt=&quot;&quot; if it&#39;s decorative.
+
+/about/: /images/IMG_4821.png
+
+Verify: build, then confirm every &lt;img&gt; on those pages has an alt attribute.
+
+5. The &quot;LinkedIn&quot; link goes nowhere (P2.5)
+These links point at &quot;#&quot; or nothing:
+
+&quot;LinkedIn&quot; on every page
+
+Give each its real destination (for a social link, the profile URL; ask me if you don&#39;t know it). If it opens something on the page, make it a &lt;button&gt;. If it has no destination yet, remove it rather than ship &quot;#&quot;.
+
+Verify: build, then search dist/ for href=&quot;#&quot;; it should find nothing.</pre></div></div></section>
+<section class="block" id="screens"><div class="wrap"><div class="head"><h2>The preview homepage</h2></div><p class="intro">As rendered in Chromium during this run. With dark mode on, the page looks the same, so the site has no dark mode of its own.</p><div class="shots"><figure><img src="screenshots/home-desktop.jpg" alt="Preview homepage, Desktop, 1440 px" loading="lazy"><figcaption>Desktop, 1440 px</figcaption></figure><figure><img src="screenshots/home-mobile.jpg" alt="Preview homepage, Phone, 390 px" loading="lazy"><figcaption>Phone, 390 px</figcaption></figure></div></div></section>
+<section class="block" id="people"><div class="wrap"><div class="head"><h2>Needs a person</h2></div><p class="intro">What a crawler cannot check. Do these before or straight after the switch.</p><ul class="plain"><li>Send a real test enquiry from every form and confirm it reaches the right inbox; check spam settings and submission limits.</li><li>In GTM Preview mode (or GA4 DebugView), confirm each tag fires once per page view, then check GA4 Realtime and Meta Events Manager after launch.</li><li>If there is a cookie banner, confirm analytics and ads wait for consent.</li><li>Read every page for copy that is wrong or contradicts the offer; this tool only catches placeholder text.</li><li>Test on a real iPhone and Android phone, and in Safari, Firefox and Chrome: menus, forms, animations and embeds.</li><li>Tab through the header, menu and forms with the keyboard; focus must always be visible.</li><li>Back up the old site before the switch (site export and CMS CSVs).</li></ul></div></section>
+<section class="block" id="launch-day"><div class="wrap"><div class="head"><h2>Launch-day checklist</h2></div><div class="steps"><div><h3>Before the switch</h3><ol><li>Every P0 item is fixed, merged and checked on the preview. Re-run launch-check against the preview and confirm no P0 items remain.</li><li>Back up the Webflow site, and keep its plan for 30 days as a rollback. Don&#39;t delete it or its assets until nothing loads from its CDN.</li><li>Add the domain to Cloudflare (free plan). Before changing nameservers, check every record below exists in Cloudflare&#39;s DNS tab, especially MX (Google Workspace), SPF, DKIM, DMARC and verification TXT records. Set the website records to DNS only until the switch.</li><li>Lower the TTL on the current A and CNAME records to 300 seconds a day ahead, if the DNS host allows it.</li></ol></div><div><h3>The switch</h3><ol><li>At the domain registrar, change the nameservers from SiteGround to the two Cloudflare gives you.</li><li>In the Pages project, add www.example-studio.test and example-studio.test as custom domains, then add a 301 from example-studio.test to www.example-studio.test (a Cloudflare redirect rule).</li><li>Wait for the certificate, then load https://example-studio.test: it should 301 to https://www.example-studio.test in a single hop.</li></ol></div><div><h3>After the switch</h3><ol><li>Run launch-check https://www.example-studio.test --urls old-urls.txt to confirm redirects, canonicals and tracking on the real domain. old-urls.txt is in this report&#39;s folder: every URL the live site served on the day of this run.</li><li>Check GA4 Realtime shows visits and the Meta Pixel fires (Events Manager test events).</li><li>Send a test enquiry, and keep an eye on form submissions for the first 48 hours.</li><li>Submit the sitemap in Google Search Console and inspect the homepage and two key pages; watch the Pages and Not found reports for two weeks.</li><li>Confirm 127.0.0.1:4102 still sends X-Robots-Tag: noindex and the real domain doesn&#39;t.</li><li>After 30 days with no rollback, cancel the Webflow plan.</li></ol></div></div><h3 style="margin:40px 0 6px">DNS records today</h3><p class="intro">From the records file given with --dns-from. Copy every one to the new DNS host before changing nameservers.</p><table class="stack"><thead><tr><th>Name</th><th>Type</th><th>Value</th></tr></thead><tbody><tr><td data-l="Name">example-studio.test</td><td data-l="Type">A</td><td data-l="Value">198.202.211.1</td></tr><tr><td data-l="Name">example-studio.test</td><td data-l="Type">NS</td><td data-l="Value">ns1.siteground.net</td></tr><tr><td data-l="Name">example-studio.test</td><td data-l="Type">NS</td><td data-l="Value">ns2.siteground.net</td></tr><tr><td data-l="Name">example-studio.test</td><td data-l="Type">MX</td><td data-l="Value">1 aspmx.l.google.com</td></tr><tr><td data-l="Name">example-studio.test</td><td data-l="Type">MX</td><td data-l="Value">5 alt1.aspmx.l.google.com</td></tr><tr><td data-l="Name">example-studio.test</td><td data-l="Type">MX</td><td data-l="Value">10 alt3.aspmx.l.google.com</td></tr><tr><td data-l="Name">example-studio.test</td><td data-l="Type">TXT</td><td data-l="Value">v=spf1 include:_spf.google.com ~all</td></tr><tr><td data-l="Name">example-studio.test</td><td data-l="Type">TXT</td><td data-l="Value">google-site-verification=Xx1Yy2Zz3-example-verification-token</td></tr><tr><td data-l="Name">www.example-studio.test</td><td data-l="Type">CNAME</td><td data-l="Value">cdn.webflow.com</td></tr><tr><td data-l="Name">_dmarc.example-studio.test</td><td data-l="Type">TXT</td><td data-l="Value">v=DMARC1; p=none; rua=mailto:dmarc-reports@example-studio.test</td></tr></tbody></table></div></section>
+<section class="block" id="redirects"><div class="wrap"><div class="head"><h2>Redirects and changes</h2></div><p class="intro">Suggested 301s, also written to redirects.txt. Check every line before adding it.</p><div class="code"><div class="code-bar"><span>redirects.txt</span><button type="button" data-copy="code-18">Copy</button></div><pre id="code-18">/post/why-your-clinic-needs-a-faster-site /post/clinic-site-speed 301
+/post/five-landing-page-mistakes /post/landing-page-mistakes 301
+/post/webflow-vs-wordpress /post/webflow-vs-wordpress-2026 301</pre></div><h3 style="margin:32px 0 6px">Changed from the live site</h3><p class="intro">Titles, descriptions and H1s that differ between the live page and its replacement.</p><table class="stack"><thead><tr><th>Page</th><th>What</th><th>Live</th><th>Preview</th></tr></thead><tbody><tr><td data-l="Page">/work/harbour-clinic</td><td data-l="What">Title</td><td data-l="Live">Harbour Clinic | Example Studio</td><td data-l="Preview">Project | Example Studio</td></tr><tr><td data-l="Page">/work/coastal-dental</td><td data-l="What">Title</td><td data-l="Live">Coastal Dental | Example Studio</td><td data-l="Preview">Project | Example Studio</td></tr><tr><td data-l="Page">/services/websites</td><td data-l="What">Description</td><td data-l="Live">Website design and development in Webflow.</td><td data-l="Preview">Website design and development in Webflow and Astro.</td></tr><tr><td data-l="Page">/about</td><td data-l="What">Description</td><td data-l="Live">A two-person studio on the South Coast.</td><td data-l="Preview">(none)</td></tr></tbody></table></div></section>
+<section class="block" id="coverage"><div class="wrap"><div class="head"><h2>What was checked</h2></div><h3 style="margin:8px 0 10px">Passed</h3><ul class="plain"><li>11 of 17 old URLs resolve on the new site (1 directly, 10 through one permanent redirect).</li><li>Missing pages return a styled 404 page.</li><li>The homepage has structured data (JSON-LD).</li><li>No JavaScript errors from the site&#39;s own code on 6 rendered pages.</li><li>Mobile performance scores 100, within the budget of 80.</li><li>Accessibility scores 100.</li><li>Best practices scores 96.</li><li>SEO scores 100.</li></ul><h3 style="margin:32px 0 6px">Checklist coverage</h3><table class="stack"><thead><tr><th>Area</th><th>Item</th><th>How</th><th>Result</th></tr></thead><tbody><tr><td data-l="Area">Site-wide</td><td data-l="Item">Favicon</td><td data-l="How">Automatic</td><td data-l="Result">Passed</td></tr><tr><td data-l="Area">Site-wide</td><td data-l="Item">Sitemap</td><td data-l="How">Automatic</td><td data-l="Result"><a href="#p1-8">P1.8</a></td></tr><tr><td data-l="Area">Site-wide</td><td data-l="Item">robots.txt</td><td data-l="How">Automatic</td><td data-l="Result">Passed</td></tr><tr><td data-l="Area">Site-wide</td><td data-l="Item">Styled 404 page</td><td data-l="How">Automatic</td><td data-l="Result">Passed</td></tr><tr><td data-l="Area">Site-wide</td><td data-l="Item">Default share (OG) image</td><td data-l="How">Automatic</td><td data-l="Result">Passed</td></tr><tr><td data-l="Area">Site-wide</td><td data-l="Item">Noindex off at launch, staging kept out of Google</td><td data-l="How">Automatic</td><td data-l="Result"><a href="#p0-8">P0.8</a></td></tr><tr><td data-l="Area">Site-wide</td><td data-l="Item">www and non-www: one 301s to the other</td><td data-l="How">Needs a person</td><td data-l="Result">After the switch (launch-day checklist)</td></tr><tr><td data-l="Area">Site-wide</td><td data-l="Item">Analytics and Pixel firing</td><td data-l="How">Partly automatic: Finds the tags; firing is checked in GA4 Realtime</td><td data-l="Result"><a href="#p0-2">P0.2</a></td></tr><tr><td data-l="Area">Site-wide</td><td data-l="Item">Cookie banner, and consent actually blocks scripts</td><td data-l="How">Partly automatic: Finds the banner; blocking needs a person</td><td data-l="Result">No banner on either site</td></tr><tr><td data-l="Area">Site-wide</td><td data-l="Item">301s for changed slugs</td><td data-l="How">Automatic</td><td data-l="Result"><a href="#p0-3">P0.3</a>, <a href="#p1-5">P1.5</a>, <a href="#p1-6">P1.6</a></td></tr><tr><td data-l="Area">Site-wide</td><td data-l="Item">URL form matches the live site</td><td data-l="How">Automatic</td><td data-l="Result"><a href="#p0-4">P0.4</a></td></tr><tr><td data-l="Area">Site-wide</td><td data-l="Item">SSL certificate</td><td data-l="How">Needs a person</td><td data-l="Result">After the switch (launch-day checklist)</td></tr><tr><td data-l="Area">Site-wide</td><td data-l="Item">No mixed content</td><td data-l="How">Automatic</td><td data-l="Result">Passed</td></tr><tr><td data-l="Area">Site-wide</td><td data-l="Item">Privacy and terms links</td><td data-l="How">Automatic</td><td data-l="Result">Passed</td></tr><tr><td data-l="Area">Site-wide</td><td data-l="Item">No files left on the old platform</td><td data-l="How">Automatic</td><td data-l="Result"><a href="#p0-6">P0.6</a></td></tr><tr><td data-l="Area">Site-wide</td><td data-l="Item">Minified CSS and JavaScript</td><td data-l="How">Automatic</td><td data-l="Result">Passed</td></tr><tr><td data-l="Area">Site-wide</td><td data-l="Item">Fonts load well</td><td data-l="How">Automatic</td><td data-l="Result">Passed</td></tr><tr><td data-l="Area">Site-wide</td><td data-l="Item">Lighthouse mobile at or above budget</td><td data-l="How">Automatic</td><td data-l="Result">Passed</td></tr><tr><td data-l="Area">Site-wide</td><td data-l="Item">Static files cached</td><td data-l="How">Automatic</td><td data-l="Result"><a href="#p1-1">P1.1</a></td></tr><tr><td data-l="Area">Site-wide</td><td data-l="Item">Cross-browser and real-phone testing</td><td data-l="How">Needs a person</td><td data-l="Result">Needs a person</td></tr><tr><td data-l="Area">Site-wide</td><td data-l="Item">DNS and MX records after changes</td><td data-l="How">Automatic</td><td data-l="Result"><a href="#p0-7">P0.7</a>, <a href="#p2-6">P2.6</a></td></tr><tr><td data-l="Area">Site-wide</td><td data-l="Item">Backup before launch</td><td data-l="How">Needs a person</td><td data-l="Result">Needs a person</td></tr><tr><td data-l="Area">Forms</td><td data-l="Item">Form can send (real key or endpoint)</td><td data-l="How">Automatic</td><td data-l="Result"><a href="#p0-1">P0.1</a></td></tr><tr><td data-l="Area">Forms</td><td data-l="Item">Spam protection</td><td data-l="How">Automatic</td><td data-l="Result">Passed</td></tr><tr><td data-l="Area">Forms</td><td data-l="Item">Labels on every field</td><td data-l="How">Automatic</td><td data-l="Result">Passed</td></tr><tr><td data-l="Area">Forms</td><td data-l="Item">Tested end to end, right recipients, submission limits</td><td data-l="How">Needs a person</td><td data-l="Result">Needs a person</td></tr><tr><td data-l="Area">Per page</td><td data-l="Item">Links work</td><td data-l="How">Automatic</td><td data-l="Result"><a href="#p1-7">P1.7</a></td></tr><tr><td data-l="Area">Per page</td><td data-l="Item">No lorem ipsum or placeholder text</td><td data-l="How">Automatic</td><td data-l="Result"><a href="#p1-2">P1.2</a></td></tr><tr><td data-l="Area">Per page</td><td data-l="Item">Dates and copyright current</td><td data-l="How">Automatic</td><td data-l="Result">Passed</td></tr><tr><td data-l="Area">Per page</td><td data-l="Item">No sideways scrolling at any width</td><td data-l="How">Partly automatic: Rendered pages only, at 320 and 390 px</td><td data-l="Result"><a href="#p1-4">P1.4</a></td></tr><tr><td data-l="Area">Per page</td><td data-l="Item">One H1, headings in order</td><td data-l="How">Automatic</td><td data-l="Result">Passed</td></tr><tr><td data-l="Area">Per page</td><td data-l="Item">Alt text</td><td data-l="How">Automatic</td><td data-l="Result"><a href="#p2-4">P2.4</a></td></tr><tr><td data-l="Area">Per page</td><td data-l="Item">Keyboard focus visible</td><td data-l="How">Needs a person</td><td data-l="Result">Needs a person</td></tr><tr><td data-l="Area">Per page</td><td data-l="Item">Colour contrast</td><td data-l="How">Partly automatic: Homepage only</td><td data-l="Result">Passed</td></tr><tr><td data-l="Area">Per page</td><td data-l="Item">Unique titles</td><td data-l="How">Automatic</td><td data-l="Result"><a href="#p2-2">P2.2</a></td></tr><tr><td data-l="Area">Per page</td><td data-l="Item">Meta descriptions</td><td data-l="How">Automatic</td><td data-l="Result"><a href="#p2-3">P2.3</a></td></tr><tr><td data-l="Area">Per page</td><td data-l="Item">Canonical</td><td data-l="How">Automatic</td><td data-l="Result"><a href="#p0-5">P0.5</a></td></tr><tr><td data-l="Area">Per page</td><td data-l="Item">Structured data (JSON-LD)</td><td data-l="How">Partly automatic: Homepage only</td><td data-l="Result">Passed</td></tr><tr><td data-l="Area">Per page</td><td data-l="Item">Descriptive image file names</td><td data-l="How">Automatic</td><td data-l="Result"><a href="#p2-1">P2.1</a></td></tr><tr><td data-l="Area">Per page</td><td data-l="Item">No &quot;#&quot; placeholder links; mailto links</td><td data-l="How">Automatic</td><td data-l="Result"><a href="#p2-5">P2.5</a></td></tr><tr><td data-l="Area">Per page</td><td data-l="Item">Interactions and embeds work</td><td data-l="How">Partly automatic: Finds hidden content, blank embeds and errors; the feel needs a person</td><td data-l="Result"><a href="#p0-9">P0.9</a>, <a href="#p1-3">P1.3</a></td></tr><tr><td data-l="Area">Per page</td><td data-l="Item">Images compressed, lazy loading</td><td data-l="How">Automatic</td><td data-l="Result">Passed</td></tr><tr><td data-l="Area">Per page</td><td data-l="Item">No layout shift</td><td data-l="How">Partly automatic: Homepage only</td><td data-l="Result">Passed</td></tr><tr><td data-l="Area">Per page</td><td data-l="Item">CMS slugs and pagination</td><td data-l="How">Partly automatic: Old slugs only</td><td data-l="Result"><a href="#p0-3">P0.3</a></td></tr></tbody></table><h3 style="margin:32px 0 10px">How this was checked</h3><ul class="plain"><li>Crawled 17 pages on the live site (http://127.0.0.1:4101) and 15 on the preview (http://127.0.0.1:4102), from the homepage, sitemaps and links.</li><li>Made 85 HTTP requests in 29 seconds, following each redirect hop by hop.</li><li>Rendered 6 pages in Chromium (/, /work/, /services/web-design/, /about/, /blog/, /contact/) at 1440, 390 and 320 px wide, recording console errors, failed requests, blank embeds and sideways scrolling.</li><li>Ran Lighthouse 13.9.1 mobile and desktop on the preview homepage. Scores vary a few points between runs; treat them as a guide.</li><li>Read DNS for example-studio.test from the records file given with --dns-from.</li><li>Not covered: copy accuracy, real form submissions, consent behaviour, other browsers and real phones, logged-in or form-gated pages. See Needs a person.</li></ul></div></section>
+</main>
+<footer><div class="wrap">Made by launch-check 0.1.0 on 2026-12-20. The same report is in report.md, with every finding in findings.json, the suggested 301s in redirects.txt and the live site’s URLs in old-urls.txt.</div></footer>
+<script>{
+  for (const b of document.querySelectorAll('[data-copy]')) {
+    b.addEventListener('click', async () => {
+      const pre = document.getElementById(b.dataset.copy);
+      try {
+        await navigator.clipboard.writeText(pre.textContent);
+        b.textContent = 'Copied';
+      } catch {
+        const range = document.createRange();
+        range.selectNodeContents(pre);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        b.textContent = 'Selected: copy with your keyboard';
+      }
+      setTimeout(() => { b.textContent = 'Copy'; }, 2500);
+    });
+  }
+}</script>
+</body>
+</html>

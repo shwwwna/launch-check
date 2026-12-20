@@ -1,0 +1,4 @@
+# Suggested 301s from launch-check. Check each line before adding it.
+/post/why-your-clinic-needs-a-faster-site /post/clinic-site-speed 301
+/post/five-landing-page-mistakes /post/landing-page-mistakes 301
+/post/webflow-vs-wordpress /post/webflow-vs-wordpress-2026 301

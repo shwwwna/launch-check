@@ -1,0 +1,50 @@
+# Manual launch check from GitHub Actions. Not run yet: a starting point, untested on GitHub.
+# Copy to .github/workflows/launch-check.yml in the launch-check repository.
+name: launch-check
+
+on:
+  workflow_dispatch:
+    inputs:
+      preview:
+        description: New site URL (the preview)
+        required: true
+      live:
+        description: Current live site URL (leave empty to check one site)
+        required: false
+      domain:
+        description: Production domain, if neither URL is on it
+        required: false
+      fail_on:
+        description: Fail the job at this level (p0, p1, p2 or none)
+        required: false
+        default: none
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx playwright-core install --with-deps chromium
+      - name: Run launch-check
+        # Inputs go through env, never straight into the script.
+        env:
+          PREVIEW: ${{ inputs.preview }}
+          LIVE: ${{ inputs.live }}
+          DOMAIN: ${{ inputs.domain }}
+          FAIL_ON: ${{ inputs.fail_on }}
+        run: |
+          args=("$PREVIEW" --out report --fail-on "${FAIL_ON:-none}")
+          if [ -n "$LIVE" ]; then args+=(--live "$LIVE"); fi
+          if [ -n "$DOMAIN" ]; then args+=(--domain "$DOMAIN"); fi
+          node bin/launch-check.js "${args[@]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: launch-check-report
+          path: report/

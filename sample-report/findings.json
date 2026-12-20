@@ -1,0 +1,2024 @@
+{
+  "meta": {
+    "version": "0.1.0",
+    "previewUrl": "http://127.0.0.1:4102/",
+    "liveUrl": "http://127.0.0.1:4101/",
+    "domain": "example-studio.test",
+    "previewOrigin": "http://127.0.0.1:4102",
+    "liveOrigin": "http://127.0.0.1:4101",
+    "previewHost": "127.0.0.1:4102",
+    "liveHost": "127.0.0.1:4101",
+    "productionHost": "www.example-studio.test",
+    "productionOrigin": "https://www.example-studio.test",
+    "previewPlatform": "Astro",
+    "previewHosting": "Cloudflare",
+    "livePlatform": "Webflow",
+    "liveHosting": null,
+    "stack": {
+      "platform": "Astro",
+      "hosting": "Cloudflare",
+      "astro": true,
+      "cf": true,
+      "netlify": false,
+      "vercel": false,
+      "hostName": "Cloudflare Pages",
+      "redirectsFile": "public/_redirects",
+      "headersFile": "public/_headers",
+      "configFile": "astro.config.mjs"
+    },
+    "migrating": true,
+    "distinctPreview": true,
+    "startedAt": "2026-12-20T04:39:38.467Z",
+    "date": "2026-12-20",
+    "durationMs": 29345,
+    "requests": 85,
+    "pages": {
+      "live": 17,
+      "preview": 15
+    },
+    "urlsCrawled": {
+      "live": 17,
+      "preview": 23
+    },
+    "extraUrls": 0,
+    "rendered": [
+      "/",
+      "/work/",
+      "/services/web-design/",
+      "/about/",
+      "/blog/",
+      "/contact/"
+    ],
+    "budget": 80,
+    "ran": {
+      "crawl": true,
+      "live": true,
+      "render": true,
+      "lighthouse": true,
+      "dns": true
+    }
+  },
+  "summary": {
+    "title": "www.example-studio.test rebuild: launch fix plan",
+    "headline": "The Astro rebuild can replace the Webflow site once nine P0 items are fixed.",
+    "dayOneSentence": "Three would hurt on day one: the contact form can't send, analytics would stop and 4 URLs from the live site would return 404.",
+    "speedSentence": "Mobile speed is within budget (Performance 100 against 80).",
+    "table": [
+      {
+        "label": "Performance",
+        "mobile": 100,
+        "desktop": 100
+      },
+      {
+        "label": "Accessibility",
+        "mobile": 100,
+        "desktop": 100
+      },
+      {
+        "label": "Best practices",
+        "mobile": 96,
+        "desktop": 96
+      },
+      {
+        "label": "SEO",
+        "mobile": 100,
+        "desktop": 100
+      }
+    ],
+    "priorities": [
+      {
+        "sev": "P0",
+        "meaning": "before the DNS switch",
+        "count": 9
+      },
+      {
+        "sev": "P1",
+        "meaning": "launch week or the fortnight after",
+        "count": 8
+      },
+      {
+        "sev": "P2",
+        "meaning": "ongoing",
+        "count": 6
+      }
+    ],
+    "usingPrompts": "Using the prompts: each fix has a prompt to paste into Claude Code at the repo root. Run one at a time on a branch, read the diff, and check the Cloudflare Pages preview before merging. Each prompt ends with a way to verify it.",
+    "p0Intro": "Nine items. P0.1 to P0.3 lose leads, data or rankings on day one; the rest break later or mislead."
+  },
+  "findings": [
+    {
+      "phrase": "the contact form can't send",
+      "dayOne": true,
+      "problem": "/contact/ posts to Web3Forms, but the access key is still \"[PLACEHOLDER: Web3Forms access key]\". Every enquiry would fail.",
+      "fix": "create a Web3Forms access key for the inbox that should receive enquiries, add it as a Cloudflare Pages environment variable (Production and Preview), redeploy, then send a real test enquiry.",
+      "prompt": "The form on /contact/ posts to Web3Forms, but access_key is \"[PLACEHOLDER: Web3Forms access key]\", so every submission is rejected.\n\n1. Read the key from an environment variable: render import.meta.env.PUBLIC_WEB3FORMS_KEY into the hidden access_key input instead of the hard-coded value.\n2. Fail the build with a clear message if PUBLIC_WEB3FORMS_KEY is missing or isn't a UUID, so a placeholder can't ship again.\n3. Add PUBLIC_WEB3FORMS_KEY= to .env.example. Keep the real key out of the repo; I'll add it in Cloudflare Pages > Settings > Environment variables for Production and Preview.\n\nVerify: build without the variable and confirm it fails with that message; build with a test UUID and confirm the rendered access_key matches it. After the real key is added and the site redeployed, send a test enquiry from /contact/ and confirm it arrives.",
+      "promptNote": null,
+      "evidence": {
+        "columns": [
+          "Form",
+          "Pages",
+          "Problem"
+        ],
+        "rows": [
+          [
+            "https://api.web3forms.com/submit",
+            "/contact/",
+            "posts to Web3Forms, but the access key is still \"[PLACEHOLDER: Web3Forms access key]\""
+          ]
+        ]
+      },
+      "where": null,
+      "id": "form-cant-send",
+      "severity": "P0",
+      "rank": 1,
+      "title": "The contact form can't send",
+      "ref": "P0.1"
+    },
+    {
+      "phrase": "analytics would stop",
+      "dayOne": true,
+      "problem": "the live site runs Google Tag Manager (GTM-TEST123), GA4 (G-TESTGA4X1) and the Meta Pixel (1234567890123456). On Webflow, GA4 and the Meta Pixel are often added through the built-in integrations (Site settings > Integrations) rather than custom code; if so, copying the custom code won't bring them across. The new site has no tracking at all.",
+      "fix": "add GTM only. Then, in GTM, make sure GA4 and the Meta Pixel each fire once on every page, and publish the container. Check GTM before launch so nothing fires twice.",
+      "prompt": "Add Google Tag Manager container GTM-TEST123 to every page: the script as high in the <head> as possible, and the noscript iframe immediately after <body> opens. Keep the container ID in one constant in the site config. Do not add gtag.js or the Meta Pixel directly; they will be configured inside GTM.\n\nVerify: build, then confirm GTM-TEST123 appears once in the head and once in the noscript on the homepage, /contact/ and /work/harbour-clinic/.",
+      "promptNote": null,
+      "evidence": {
+        "columns": [
+          "Tag",
+          "Live site",
+          "Preview"
+        ],
+        "rows": [
+          [
+            "Google Tag Manager GTM-TEST123",
+            "17 pages",
+            "missing"
+          ],
+          [
+            "GA4 G-TESTGA4X1",
+            "17 pages",
+            "missing"
+          ],
+          [
+            "Meta Pixel 1234567890123456",
+            "17 pages",
+            "missing"
+          ]
+        ]
+      },
+      "where": null,
+      "id": "tracking-missing",
+      "severity": "P0",
+      "rank": 2,
+      "title": "Analytics would stop at launch",
+      "ref": "P0.2"
+    },
+    {
+      "phrase": "4 URLs from the live site would return 404",
+      "dayOne": true,
+      "problem": "4 URLs that work on the live site have no page or redirect on the new site: 3 under /post/ and 1 under /services/. Any links or rankings they have would be lost.",
+      "fix": "add 301s. The table suggests a target for 3 of them, written without a trailing slash to match the live site's URLs; check any not marked high. One has no close match, so pick its target by hand. Before launch, also run GA4's top landing pages and Search Console's indexed URLs through --urls, in case older URLs exist outside the sitemap.",
+      "prompt": "Add these permanent redirects to public/_redirects (one \"from to 301\" rule per line), keeping any existing rules:\n\n/post/why-your-clinic-needs-a-faster-site /post/clinic-site-speed 301\n/post/five-landing-page-mistakes /post/landing-page-mistakes 301\n/post/webflow-vs-wordpress /post/webflow-vs-wordpress-2026 301\n\nThese had no close match on the new site. Ask me which page each should go to before adding a rule:\n\n/services/healthcare\n\nVerify: deploy the preview, then run curl -sI on each old URL and confirm a single 301 whose location returns 200.",
+      "promptNote": null,
+      "evidence": {
+        "columns": [
+          "Old URL",
+          "Found via",
+          "New site",
+          "Suggested target"
+        ],
+        "rows": [
+          [
+            "/services/healthcare",
+            "sitemap",
+            "404",
+            "no close match"
+          ],
+          [
+            "/post/why-your-clinic-needs-a-faster-site",
+            "sitemap, link",
+            "404",
+            "/post/clinic-site-speed (medium)"
+          ],
+          [
+            "/post/five-landing-page-mistakes",
+            "sitemap, link",
+            "404",
+            "/post/landing-page-mistakes (high)"
+          ],
+          [
+            "/post/webflow-vs-wordpress",
+            "sitemap, link",
+            "404",
+            "/post/webflow-vs-wordpress-2026 (high)"
+          ]
+        ]
+      },
+      "where": null,
+      "id": "old-urls-404",
+      "severity": "P0",
+      "title": "Four old URLs return 404",
+      "rank": 3,
+      "ref": "P0.3"
+    },
+    {
+      "phrase": null,
+      "dayOne": false,
+      "problem": "the live site's URLs have no trailing slash (/work), but the preview serves pages at /work/ and Cloudflare Pages 308-redirects /work to /work/. Sitemap URLs and canonicals use /work/; internal links (16 unique paths) mix both (7 /work, 9 /work/). Launching as-is changes every URL Google has indexed and sends mixed signals.",
+      "fix": "no trailing slash everywhere, matching the live site.",
+      "prompt": "Make every URL match the live site, which uses no trailing slash (/work).\n\n1. In astro.config.mjs set trailingSlash: 'never' and build: { format: 'file' }.\n2. Make canonical URLs and sitemap entries https://www.example-studio.test<path> with no .html and no trailing slash. The homepage stays https://www.example-studio.test/.\n3. Remove trailing slashes from internal links in components and Markdown content, and from targets in public/_redirects.\n\nVerify: build, then confirm dist contains work.html and services/astro.html and no work/index.html; no canonical ends in \"/\" (except the homepage) or contains \".html\"; sitemap URLs match the canonicals. After deploy, curl -sI <preview>/work returns 200 and <preview>/work/ redirects to /work.",
+      "promptNote": null,
+      "evidence": {
+        "columns": [
+          "Signal",
+          "Form used",
+          "Count"
+        ],
+        "rows": [
+          [
+            "Live site URLs",
+            "/work",
+            "16"
+          ],
+          [
+            "Preview pages (after redirects)",
+            "/work/",
+            "14"
+          ],
+          [
+            "Preview internal links",
+            "mostly /work/ (7 /work, 9 /work/)",
+            "16"
+          ],
+          [
+            "Preview sitemap URLs",
+            "/work/",
+            "15"
+          ],
+          [
+            "Preview canonicals",
+            "/work/",
+            "14"
+          ],
+          [
+            "Requesting /work",
+            "308 to /work/",
+            ""
+          ],
+          [
+            "Requesting /blog",
+            "308 to /blog/",
+            ""
+          ],
+          [
+            "Requesting /about",
+            "308 to /about/",
+            ""
+          ]
+        ]
+      },
+      "where": null,
+      "id": "url-style-change",
+      "severity": "P0",
+      "rank": 6,
+      "title": "Trailing slashes conflict",
+      "ref": "P0.4"
+    },
+    {
+      "phrase": null,
+      "dayOne": false,
+      "problem": "on /services/astro/ the canonical URL is on 127.0.0.1:4102. After launch it would tell Google the real page is the preview copy.",
+      "fix": "build every canonical from the production domain (www.example-studio.test).",
+      "prompt": "Canonical URLs must use the production domain, never 127.0.0.1:4102.\n\n1. In astro.config.mjs set site: 'https://www.example-studio.test'.\n2. Build canonicals from it (new URL(Astro.url.pathname, Astro.site)), not from the request URL.\n3. Search src/ for hard-coded \"127.0.0.1:4102\" and replace each with the site setting.\n\nVerify: build, then grep -r \"127.0.0.1:4102\" dist/ returns nothing.",
+      "promptNote": null,
+      "evidence": {
+        "columns": [
+          "Page",
+          "Canonical"
+        ],
+        "rows": [
+          [
+            "/services/astro/",
+            "http://127.0.0.1:4102/services/astro/"
+          ]
+        ]
+      },
+      "where": null,
+      "id": "canonical-preview-host",
+      "severity": "P0",
+      "rank": 7,
+      "title": "One canonical points at the preview domain",
+      "ref": "P0.5"
+    },
+    {
+      "phrase": null,
+      "dayOne": false,
+      "problem": "/medical/ has 36 file references (images, with srcset variants) on cdn.prod.website-files.com under site ID 6a7b8c9d0e1f2a3b4c5d6e7f, a different Webflow site from the live one (64a1b2c3d4e5f60718293a4b). They break if that site or its assets are deleted, and they skip Astro's image optimisation.",
+      "fix": "self-host them before any Webflow site is cancelled.",
+      "prompt": "Self-host every file this site loads from cdn.prod.website-files.com (used on /medical/).\n\n1. Find every reference to \"cdn.prod.website-files.com\" in src/ and public/, including srcset attributes, CSS url() rules and content files.\n2. Download each file into src/assets/ (in a folder per page) and render images with Astro's <Image> or <Picture> component, so they get resized and served as modern formats. Files that must keep a fixed URL (PDFs, the favicon) go in public/.\n3. Keep the alt text and dimensions the current markup has.\n\nVerify: build, then grep -r \"cdn.prod.website-files.com\" src/ public/ dist/ returns nothing, and loading /medical/ with DevTools Network open shows no requests to cdn.prod.website-files.com.",
+      "promptNote": null,
+      "evidence": {
+        "columns": [
+          "File",
+          "Used on"
+        ],
+        "rows": [
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e01_clinic-1.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e01_clinic-1-p-500.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e01_clinic-1-p-800.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e02_clinic-2.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e02_clinic-2-p-500.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e02_clinic-2-p-800.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e03_clinic-3.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e03_clinic-3-p-500.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e03_clinic-3-p-800.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e04_clinic-4.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e04_clinic-4-p-500.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e04_clinic-4-p-800.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e05_clinic-5.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e05_clinic-5-p-500.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e05_clinic-5-p-800.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e06_clinic-6.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e06_clinic-6-p-500.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e06_clinic-6-p-800.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e07_clinic-7.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e07_clinic-7-p-500.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e07_clinic-7-p-800.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e08_clinic-8.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e08_clinic-8-p-500.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e08_clinic-8-p-800.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e09_clinic-9.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e09_clinic-9-p-500.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e09_clinic-9-p-800.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e10_clinic-10.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e10_clinic-10-p-500.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e10_clinic-10-p-800.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e11_clinic-11.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e11_clinic-11-p-500.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e11_clinic-11-p-800.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e12_clinic-12.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e12_clinic-12-p-500.jpg",
+            "/medical/"
+          ],
+          [
+            "https://cdn.prod.website-files.com/6a7b8c9d0e1f2a3b4c5d6e7f/6a7b8c9d0e1f2a3b4c5d6e12_clinic-12-p-800.jpg",
+            "/medical/"
+          ]
+        ]
+      },
+      "where": null,
+      "id": "foreign-assets",
+      "severity": "P0",
+      "rank": 8,
+      "title": "/medical/ loads its images from another Webflow site",
+      "ref": "P0.6"
+    },
+    {
+      "phrase": null,
+      "dayOne": false,
+      "problem": "example-studio.test (no www) points at Webflow (A record 198.202.211.1), and Webflow does the redirect to www; www is a CNAME to cdn.webflow.com. DNS is at SiteGround and email is Google Workspace. When the Webflow plan ends, the bare domain stops working unless the records move first.",
+      "fix": "move the nameservers to Cloudflare (free plan), add both domains to the Pages project, and add a redirect rule from the bare domain to www. Cloudflare Pages can only serve a bare domain whose DNS is on Cloudflare. Copy every SiteGround record across first, especially MX and the email TXT records; steps are in the launch-day checklist.",
+      "prompt": null,
+      "promptNote": "No prompt: this is DNS work.",
+      "evidence": {
+        "columns": [
+          "Name",
+          "Type",
+          "Value"
+        ],
+        "rows": [
+          [
+            "example-studio.test",
+            "A",
+            "198.202.211.1"
+          ],
+          [
+            "example-studio.test",
+            "NS",
+            "ns1.siteground.net"
+          ],
+          [
+            "example-studio.test",
+            "NS",
+            "ns2.siteground.net"
+          ],
+          [
+            "example-studio.test",
+            "MX",
+            "1 aspmx.l.google.com"
+          ],
+          [
+            "example-studio.test",
+            "MX",
+            "5 alt1.aspmx.l.google.com"
+          ],
+          [
+            "example-studio.test",
+            "MX",
+            "10 alt3.aspmx.l.google.com"
+          ],
+          [
+            "example-studio.test",
+            "TXT",
+            "v=spf1 include:_spf.google.com ~all"
+          ],
+          [
+            "example-studio.test",
+            "TXT",
+            "google-site-verification=Xx1Yy2Zz3-example-verification-token"
+          ],
+          [
+            "www.example-studio.test",
+            "CNAME",
+            "cdn.webflow.com"
+          ],
+          [
+            "_dmarc.example-studio.test",
+            "TXT",
+            "v=DMARC1; p=none; rua=mailto:dmarc-reports@example-studio.test"
+          ]
+        ]
+      },
+      "where": null,
+      "id": "dns-apex-old-platform",
+      "severity": "P0",
+      "rank": 9,
+      "title": "The bare domain depends on Webflow",
+      "ref": "P0.7"
+    },
+    {
+      "phrase": null,
+      "dayOne": false,
+      "problem": "robots.txt allows everything and there's no noindex header. The canonicals point to the live domain, which limits the damage, but the 127.0.0.1:4102 copy stays online after launch.",
+      "fix": "send X-Robots-Tag: noindex on the preview hostname only, so it never reaches www.example-studio.test.",
+      "prompt": "Keep the pages.dev hostnames out of search results without affecting the real domain. Add to public/_headers:\n\nhttps://:project.pages.dev/*\n  X-Robots-Tag: noindex\n\nhttps://:version.:project.pages.dev/*\n  X-Robots-Tag: noindex\n\nThese rules only match pages.dev hostnames. Don't add a robots meta tag or a Disallow to robots.txt; both would ship to production.\n\nVerify: after deploy, curl -sI http://127.0.0.1:4102/ shows x-robots-tag: noindex. After launch, curl -sI https://www.example-studio.test/ must not.",
+      "promptNote": null,
+      "evidence": null,
+      "where": null,
+      "id": "preview-indexable",
+      "severity": "P0",
+      "rank": 10,
+      "title": "127.0.0.1:4102 can be indexed",
+      "ref": "P0.8"
+    },
+    {
+      "phrase": null,
+      "dayOne": false,
+      "problem": "the Elfsight widget fails with APP_VIEWS_LIMIT_REACHED, leaving an empty block under \"Instagram\" on every page. That code means the Elfsight plan's view limit is used up, so the widget stops rendering until the limit resets or the plan is upgraded.",
+      "fix": "decide whether to keep Elfsight (upgrade the plan) or replace the widget with a static section; either way, never leave an empty block.",
+      "prompt": "The footer Instagram section is an Elfsight widget that renders empty (console: APP_VIEWS_LIMIT_REACHED).\n\nAsk me first which way to go:\nA. Keep Elfsight: I upgrade the plan, and you change no code.\nB. Replace it: build a static component that shows six recent images from src/assets/instagram/ in a grid, each linking to the profile, then remove the Elfsight script and container.\n\nEither way, make the section disappear if it has no content, so a failed embed never leaves a blank block.\n\nVerify: load the homepage at 390px and 1440px wide and confirm the section shows images (or is absent), with no Elfsight errors in the console.",
+      "promptNote": null,
+      "evidence": {
+        "columns": [
+          "Page",
+          "Widget",
+          "Element"
+        ],
+        "rows": [
+          [
+            "/",
+            "Elfsight",
+            "div.elfsight-app-5c1e2b3a-7d4f-4e2a-9b1c-0f6e8d2a4b7c"
+          ],
+          [
+            "/work/",
+            "Elfsight",
+            "div.elfsight-app-5c1e2b3a-7d4f-4e2a-9b1c-0f6e8d2a4b7c"
+          ],
+          [
+            "/services/web-design/",
+            "Elfsight",
+            "div.elfsight-app-5c1e2b3a-7d4f-4e2a-9b1c-0f6e8d2a4b7c"
+          ],
+          [
+            "/about/",
+            "Elfsight",
+            "div.elfsight-app-5c1e2b3a-7d4f-4e2a-9b1c-0f6e8d2a4b7c"
+          ],
+          [
+            "/blog/",
+            "Elfsight",
+            "div.elfsight-app-5c1e2b3a-7d4f-4e2a-9b1c-0f6e8d2a4b7c"
+          ],
+          [
+            "/contact/",
+            "Elfsight",
+            "div.elfsight-app-5c1e2b3a-7d4f-4e2a-9b1c-0f6e8d2a4b7c"
+          ]
+        ]
+      },
+      "where": null,
+      "id": "widget-blank",
+      "severity": "P0",
+      "rank": 11,
+      "title": "The footer Instagram section is blank",
+      "ref": "P0.9"
+    },
+    {
+      "phrase": null,
+      "dayOne": false,
+      "problem": "fingerprinted files in /_astro are served with public, max-age=0, must-revalidate, so repeat visits and page changes re-check everything (2 files checked).",
+      "fix": "cache fingerprinted files for a year; their names change whenever their content does.",
+      "prompt": "Add to public/_headers:\n\n/_astro/*\n  Cache-Control: public, max-age=31536000, immutable\n\nOnly fingerprinted build output goes under this rule; leave HTML and files in public/ on the default.\n\nVerify: after deploy, curl -sI <preview>/_astro/site.B7xQ2mLp.css shows cache-control: public, max-age=31536000, immutable, and curl -sI <preview>/ doesn't.",
+      "promptNote": null,
+      "evidence": {
+        "columns": [
+          "File",
+          "Cache-Control"
+        ],
+        "rows": [
+          [
+            "/_astro/site.B7xQ2mLp.css",
+            "public, max-age=0, must-revalidate"
+          ],
+          [
+            "/_astro/hero.Dk3jR9sQ.svg",
+            "public, max-age=0, must-revalidate"
+          ]
+        ]
+      },
+      "where": null,
+      "id": "cache-short",
+      "severity": "P1",
+      "rank": 18,
+      "title": "Cache static files",
+      "ref": "P1.1"
+    },
+    {
+      "phrase": null,
+      "dayOne": false,
+      "problem": "/post/our-2025-year-in-review/ shows \"Lorem ipsum\" (\"...025 was our busiest year yet. Lorem ipsum dolor sit amet, consectetur a...\").",
+      "fix": "replace it with the real copy, or unpublish the page until it exists.",
+      "prompt": "Placeholder text is still published:\n\n/post/our-2025-year-in-review/: \"Lorem ipsum\"\n\nFind each in the source or content files. Don't invent copy: list each spot with its surrounding text and ask me for the real wording, or mark the page as a draft so it doesn't build.\n\nVerify: build, then grep -ri \"lorem ipsum\\|\\[placeholder\" dist/ returns nothing.",
+      "promptNote": null,
+      "evidence": {
+        "columns": [
+          "Page",
+          "Text",
+          "Context"
+        ],
+        "rows": [
+          [
+            "/post/our-2025-year-in-review/",
+            "Lorem ipsum",
+            "025 was our busiest year yet. Lorem ipsum dolor sit amet, consectetur a"
+          ]
+        ]
+      },
+      "where": null,
+      "id": "placeholder-text",
+      "severity": "P1",
+      "rank": 20,
+      "title": "Placeholder text is still on /post/our-2025-year-in-review/",
+      "ref": "P1.2"
+    },
+    {
+      "phrase": null,
+      "dayOne": false,
+      "problem": "an element on /about/ still carries Webflow's starting style (opacity 0 or hidden) and a data-w-id attribute. The Webflow script that animates it in isn't on the new site, so it never appears.",
+      "fix": "remove the leftover attributes and inline styles, or replace them with an animation that starts visible.",
+      "prompt": "Find every element in src/ with a data-w-id attribute (pages: /about/). Remove data-w-id and any inline style that hides it (opacity: 0, visibility: hidden, or an off-screen transform). If the reveal animation matters, add a CSS one that starts visible and respects prefers-reduced-motion.\n\nVerify: build, then grep -r \"data-w-id\" src/ dist/ returns nothing, and the content shows with JavaScript disabled.",
+      "promptNote": null,
+      "evidence": {
+        "columns": [
+          "Page",
+          "Hidden elements",
+          "Found by"
+        ],
+        "rows": [
+          [
+            "/about/",
+            "1",
+            "rendered page"
+          ]
+        ]
+      },
+      "where": "/about/",
+      "id": "webflow-ix-hidden",
+      "severity": "P1",
+      "rank": 21,
+      "title": "Content on /about/ stays invisible",
+      "ref": "P1.3"
+    },
+    {
+      "phrase": null,
+      "dayOne": false,
+      "problem": "/work/ is 830px wider than a 390px screen (901px at 320px); the element sticking out is <div.client-logos>. Visitors can drag the page sideways while scrolling.",
+      "fix": "constrain the element to the screen width.",
+      "prompt": "On /work/, the page is wider than the screen at 390px and 320px; the element sticking out is <div.client-logos>. Fix the element's width (max-width: 100%, flexible grid tracks, or wrapping long words and URLs). Don't hide the overflow on <body> or <html>.\n\nVerify: open the page at 320px and 390px wide; document.documentElement.scrollWidth must equal clientWidth.",
+      "promptNote": null,
+      "evidence": {
+        "columns": [
+          "Page",
+          "Screen",
+          "Too wide by",
+          "Element"
+        ],
+        "rows": [
+          [
+            "/work/",
+            "390px",
+            "830px",
+            "div.client-logos"
+          ],
+          [
+            "/work/",
+            "320px",
+            "901px",
+            "div.client-logos"
+          ]
+        ]
+      },
+      "where": "/work/",
+      "id": "mobile-overflow",
+      "severity": "P1",
+      "rank": 24,
+      "title": "/work/ scrolls sideways on phones",
+      "ref": "P1.4"
+    },
+    {
+      "phrase": null,
+      "dayOne": false,
+      "problem": "/team redirects with a 302 to /about/. A 302 tells search engines the move is temporary, so the old URL keeps its place and the new page doesn't inherit it.",
+      "fix": "make it a 301.",
+      "prompt": "In public/_redirects, make these redirects permanent (301): /team.\n\nVerify: curl -sI each old URL on the preview and confirm the first response is a 301.",
+      "promptNote": null,
+      "evidence": {
+        "columns": [
+          "Old URL",
+          "Hops",
+          "Ends at"
+        ],
+        "rows": [
+          [
+            "/team",
+            "302 to /about/",
+            "/about/"
+          ]
+        ]
+      },
+      "where": null,
+      "id": "redirects-temporary",
+      "severity": "P1",
+      "title": "One old URL uses a temporary redirect",
+      "rank": 31,
+      "ref": "P1.5"
+    },
+    {
+      "phrase": null,
+      "dayOne": false,
+      "problem": "/portfolio redirects twice: 301 to /work, then 308 to /work/. Each extra hop costs time and some link value. The last hop only adds or removes a trailing slash.",
+      "fix": "point the redirect straight at the final URL. Fixing the trailing-slash behaviour removes the extra hop too.",
+      "prompt": "In public/_redirects, point these redirects straight at their final URL:\n\n/portfolio /work 301\n\nVerify: each old URL now returns one 301 to a page that returns 200.",
+      "promptNote": null,
+      "evidence": {
+        "columns": [
+          "Old URL",
+          "Hops",
+          "Ends at"
+        ],
+        "rows": [
+          [
+            "/portfolio",
+            "301 to /work, then 308 to /work/",
+            "/work/"
+          ]
+        ]
+      },
+      "where": null,
+      "id": "redirect-chains",
+      "severity": "P1",
+      "title": "One old URL redirects more than once",
+      "rank": 32,
+      "ref": "P1.6"
+    },
+    {
+      "phrase": null,
+      "dayOne": false,
+      "problem": "/about/ links to /team-old, which returns 404.",
+      "fix": "point the link at a page that exists, or remove it.",
+      "prompt": "Fix these broken internal links. For each, find the link in the source (components, layouts or Markdown content), work out which existing page it meant, and update it; if no page fits, remove the link and tell me.\n\n/team-old (404), linked from /about/\n\nVerify: build, then confirm none of these paths appears as a link target in dist.",
+      "promptNote": null,
+      "evidence": {
+        "columns": [
+          "Broken target",
+          "Status",
+          "Linked from"
+        ],
+        "rows": [
+          [
+            "/team-old",
+            "404",
+            "/about/"
+          ]
+        ]
+      },
+      "where": "/team-old",
+      "id": "links-broken",
+      "severity": "P1",
+      "rank": 34,
+      "title": "One internal link is broken",
+      "ref": "P1.7"
+    },
+    {
+      "phrase": null,
+      "dayOne": false,
+      "problem": "/services/old-offer/ returns 404. A sitemap should list only final URLs that return 200; errors here make Google trust it less.",
+      "fix": "remove missing pages from the sitemap and list redirected ones by their final URL.",
+      "prompt": "These sitemap entries don't return 200:\n\n/services/old-offer/: 404\n\nFind where each comes from (a page file, a content entry, or the sitemap config's customPages) and remove it, or replace it with the page's final URL.\n\nVerify: build, then confirm none of these paths is in the sitemap files.",
+      "promptNote": null,
+      "evidence": {
+        "columns": [
+          "Sitemap URL",
+          "Result"
+        ],
+        "rows": [
+          [
+            "/services/old-offer/",
+            "404"
+          ]
+        ]
+      },
+      "where": null,
+      "id": "sitemap-bad-urls",
+      "severity": "P1",
+      "rank": 39,
+      "title": "One sitemap URL doesn't return 200",
+      "ref": "P1.8"
+    },
+    {
+      "phrase": null,
+      "dayOne": false,
+      "problem": "IMG_4821.png (/about/). Descriptive names help image search a little and make the files easier to manage.",
+      "fix": "rename it to describe the image (harbour-clinic-reception.jpg).",
+      "prompt": "Rename these image files to describe what they show, in lowercase words joined by hyphens, and update every reference in the source:\n\nIMG_4821.png (used on /about/)\n\nVerify: build, then confirm the old file names no longer appear in dist/ and the images still load.",
+      "promptNote": null,
+      "evidence": {
+        "columns": [
+          "File",
+          "On"
+        ],
+        "rows": [
+          [
+            "IMG_4821.png",
+            "/about/"
+          ]
+        ]
+      },
+      "where": "/about/",
+      "id": "image-names",
+      "severity": "P2",
+      "rank": 60,
+      "title": "One image has a camera-default file name",
+      "ref": "P2.1"
+    },
+    {
+      "phrase": null,
+      "dayOne": false,
+      "problem": "2 pages share 1 title, so search results can't tell them apart.",
+      "fix": "a unique title per page, usually from the page or project name.",
+      "prompt": "These pages share a title:\n\n\"Project | Example Studio\": /work/harbour-clinic/, /work/coastal-dental/\n\nGive each page a unique title built from its own name (for project and post pages, the entry's title followed by the site name). Don't change H1s or slugs.\n\nVerify: build, then confirm no two HTML files in dist share a <title>.",
+      "promptNote": null,
+      "evidence": {
+        "columns": [
+          "Title",
+          "Pages"
+        ],
+        "rows": [
+          [
+            "Project | Example Studio",
+            "/work/harbour-clinic/, /work/coastal-dental/"
+          ]
+        ]
+      },
+      "where": "\"Project | Example Studio\" on /work/harbour-clinic/ and /work/coastal-dental/",
+      "id": "title-duplicate",
+      "severity": "P2",
+      "rank": 63,
+      "title": "Pages sharing the same title",
+      "ref": "P2.2"
+    },
+    {
+      "phrase": null,
+      "dayOne": false,
+      "problem": "/about/ has no meta description, so Google writes its own snippet.",
+      "fix": "write one of 120 to 155 characters.",
+      "prompt": "Write a meta description of 120 to 155 characters for /about/, from the page's existing text with no new claims, and set og:description to match.\n\nVerify: build, then confirm each of those pages has a meta description in that range.",
+      "promptNote": null,
+      "evidence": {
+        "columns": [
+          "Page"
+        ],
+        "rows": [
+          [
+            "/about/"
+          ]
+        ]
+      },
+      "where": "/about/",
+      "id": "description-missing",
+      "severity": "P2",
+      "rank": 65,
+      "title": "No meta description",
+      "ref": "P2.3"
+    },
+    {
+      "phrase": null,
+      "dayOne": false,
+      "problem": "1 image has no alt attribute, so screen readers read the file name.",
+      "fix": "describe each image in alt; use alt=\"\" for purely decorative ones.",
+      "prompt": "Add alt text to these images: a short description of what each shows, or alt=\"\" if it's decorative.\n\n/about/: /images/IMG_4821.png\n\nVerify: build, then confirm every <img> on those pages has an alt attribute.",
+      "promptNote": null,
+      "evidence": {
+        "columns": [
+          "Page",
+          "Image"
+        ],
+        "rows": [
+          [
+            "/about/",
+            "/images/IMG_4821.png"
+          ]
+        ]
+      },
+      "where": "1 image on /about/",
+      "id": "alt-missing",
+      "severity": "P2",
+      "rank": 71,
+      "title": "Images without alt text",
+      "ref": "P2.4"
+    },
+    {
+      "phrase": null,
+      "dayOne": false,
+      "problem": "\"LinkedIn\" on every page points at \"#\" or nothing.",
+      "fix": "give each its real destination, or make it a button if it opens something.",
+      "prompt": "These links point at \"#\" or nothing:\n\n\"LinkedIn\" on every page\n\nGive each its real destination (for a social link, the profile URL; ask me if you don't know it). If it opens something on the page, make it a <button>. If it has no destination yet, remove it rather than ship \"#\".\n\nVerify: build, then search dist/ for href=\"#\"; it should find nothing.",
+      "promptNote": null,
+      "evidence": {
+        "columns": [
+          "Page",
+          "Link text",
+          "href"
+        ],
+        "rows": [
+          [
+            "/",
+            "LinkedIn",
+            "#"
+          ],
+          [
+            "/work/",
+            "LinkedIn",
+            "#"
+          ],
+          [
+            "/work/harbour-clinic/",
+            "LinkedIn",
+            "#"
+          ],
+          [
+            "/work/coastal-dental/",
+            "LinkedIn",
+            "#"
+          ],
+          [
+            "/services/web-design/",
+            "LinkedIn",
+            "#"
+          ],
+          [
+            "/services/astro/",
+            "LinkedIn",
+            "#"
+          ],
+          [
+            "/contact/",
+            "LinkedIn",
+            "#"
+          ],
+          [
+            "/blog/",
+            "LinkedIn",
+            "#"
+          ],
+          [
+            "/post/clinic-site-speed/",
+            "LinkedIn",
+            "#"
+          ],
+          [
+            "/post/landing-page-mistakes/",
+            "LinkedIn",
+            "#"
+          ],
+          [
+            "/post/webflow-vs-wordpress-2026/",
+            "LinkedIn",
+            "#"
+          ],
+          [
+            "/post/our-2025-year-in-review/",
+            "LinkedIn",
+            "#"
+          ],
+          [
+            "/about/",
+            "LinkedIn",
+            "#"
+          ],
+          [
+            "/medical/",
+            "LinkedIn",
+            "#"
+          ],
+          [
+            "/privacy/",
+            "LinkedIn",
+            "#"
+          ]
+        ]
+      },
+      "where": "\"LinkedIn\" on every page",
+      "id": "links-placeholder",
+      "severity": "P2",
+      "rank": 76,
+      "title": "The \"LinkedIn\" link goes nowhere",
+      "ref": "P2.5"
+    },
+    {
+      "phrase": null,
+      "dayOne": false,
+      "problem": "DMARC is p=none (monitoring only) and no DKIM record at google._domainkey. Without DKIM, mail relies on SPF alone, and forwarded messages are more likely to fail checks and land in spam. DMARC at p=none reports problems but doesn't stop anyone sending as the domain.",
+      "fix": "turn on DKIM in the Google Admin console (Apps > Google Workspace > Gmail > Authenticate email), publish the TXT record it gives, then move DMARC to p=quarantine once the reports look clean. Do this after the nameserver move so it is only done once.",
+      "prompt": null,
+      "promptNote": "No prompt: this is DNS work.",
+      "evidence": null,
+      "where": "DMARC is p=none (monitoring only) and no DKIM record at google._domainkey",
+      "id": "email-auth",
+      "severity": "P2",
+      "rank": 83,
+      "title": "Email authentication is incomplete",
+      "ref": "P2.6"
+    }
+  ],
+  "passes": [
+    {
+      "check": "parity",
+      "text": "11 of 17 old URLs resolve on the new site (1 directly, 10 through one permanent redirect)."
+    },
+    {
+      "check": "urls",
+      "text": "Missing pages return a styled 404 page."
+    },
+    {
+      "check": "content",
+      "text": "The homepage has structured data (JSON-LD)."
+    },
+    {
+      "check": "render",
+      "text": "No JavaScript errors from the site's own code on 6 rendered pages."
+    },
+    {
+      "check": "lighthouse",
+      "text": "Mobile performance scores 100, within the budget of 80."
+    },
+    {
+      "check": "lighthouse",
+      "text": "Accessibility scores 100."
+    },
+    {
+      "check": "lighthouse",
+      "text": "Best practices scores 96."
+    },
+    {
+      "check": "lighthouse",
+      "text": "SEO scores 100."
+    }
+  ],
+  "checklist": [
+    {
+      "area": "Site-wide",
+      "item": "Favicon",
+      "how": "Automatic",
+      "result": "Passed"
+    },
+    {
+      "area": "Site-wide",
+      "item": "Sitemap",
+      "how": "Automatic",
+      "result": "P1.8"
+    },
+    {
+      "area": "Site-wide",
+      "item": "robots.txt",
+      "how": "Automatic",
+      "result": "Passed"
+    },
+    {
+      "area": "Site-wide",
+      "item": "Styled 404 page",
+      "how": "Automatic",
+      "result": "Passed"
+    },
+    {
+      "area": "Site-wide",
+      "item": "Default share (OG) image",
+      "how": "Automatic",
+      "result": "Passed"
+    },
+    {
+      "area": "Site-wide",
+      "item": "Noindex off at launch, staging kept out of Google",
+      "how": "Automatic",
+      "result": "P0.8"
+    },
+    {
+      "area": "Site-wide",
+      "item": "www and non-www: one 301s to the other",
+      "how": "Needs a person",
+      "result": "After the switch (launch-day checklist)"
+    },
+    {
+      "area": "Site-wide",
+      "item": "Analytics and Pixel firing",
+      "how": "Partly automatic: Finds the tags; firing is checked in GA4 Realtime",
+      "result": "P0.2"
+    },
+    {
+      "area": "Site-wide",
+      "item": "Cookie banner, and consent actually blocks scripts",
+      "how": "Partly automatic: Finds the banner; blocking needs a person",
+      "result": "No banner on either site"
+    },
+    {
+      "area": "Site-wide",
+      "item": "301s for changed slugs",
+      "how": "Automatic",
+      "result": "P0.3, P1.5, P1.6"
+    },
+    {
+      "area": "Site-wide",
+      "item": "URL form matches the live site",
+      "how": "Automatic",
+      "result": "P0.4"
+    },
+    {
+      "area": "Site-wide",
+      "item": "SSL certificate",
+      "how": "Needs a person",
+      "result": "After the switch (launch-day checklist)"
+    },
+    {
+      "area": "Site-wide",
+      "item": "No mixed content",
+      "how": "Automatic",
+      "result": "Passed"
+    },
+    {
+      "area": "Site-wide",
+      "item": "Privacy and terms links",
+      "how": "Automatic",
+      "result": "Passed"
+    },
+    {
+      "area": "Site-wide",
+      "item": "No files left on the old platform",
+      "how": "Automatic",
+      "result": "P0.6"
+    },
+    {
+      "area": "Site-wide",
+      "item": "Minified CSS and JavaScript",
+      "how": "Automatic",
+      "result": "Passed"
+    },
+    {
+      "area": "Site-wide",
+      "item": "Fonts load well",
+      "how": "Automatic",
+      "result": "Passed"
+    },
+    {
+      "area": "Site-wide",
+      "item": "Lighthouse mobile at or above budget",
+      "how": "Automatic",
+      "result": "Passed"
+    },
+    {
+      "area": "Site-wide",
+      "item": "Static files cached",
+      "how": "Automatic",
+      "result": "P1.1"
+    },
+    {
+      "area": "Site-wide",
+      "item": "Cross-browser and real-phone testing",
+      "how": "Needs a person",
+      "result": "Needs a person"
+    },
+    {
+      "area": "Site-wide",
+      "item": "DNS and MX records after changes",
+      "how": "Automatic",
+      "result": "P0.7, P2.6"
+    },
+    {
+      "area": "Site-wide",
+      "item": "Backup before launch",
+      "how": "Needs a person",
+      "result": "Needs a person"
+    },
+    {
+      "area": "Forms",
+      "item": "Form can send (real key or endpoint)",
+      "how": "Automatic",
+      "result": "P0.1"
+    },
+    {
+      "area": "Forms",
+      "item": "Spam protection",
+      "how": "Automatic",
+      "result": "Passed"
+    },
+    {
+      "area": "Forms",
+      "item": "Labels on every field",
+      "how": "Automatic",
+      "result": "Passed"
+    },
+    {
+      "area": "Forms",
+      "item": "Tested end to end, right recipients, submission limits",
+      "how": "Needs a person",
+      "result": "Needs a person"
+    },
+    {
+      "area": "Per page",
+      "item": "Links work",
+      "how": "Automatic",
+      "result": "P1.7"
+    },
+    {
+      "area": "Per page",
+      "item": "No lorem ipsum or placeholder text",
+      "how": "Automatic",
+      "result": "P1.2"
+    },
+    {
+      "area": "Per page",
+      "item": "Dates and copyright current",
+      "how": "Automatic",
+      "result": "Passed"
+    },
+    {
+      "area": "Per page",
+      "item": "No sideways scrolling at any width",
+      "how": "Partly automatic: Rendered pages only, at 320 and 390 px",
+      "result": "P1.4"
+    },
+    {
+      "area": "Per page",
+      "item": "One H1, headings in order",
+      "how": "Automatic",
+      "result": "Passed"
+    },
+    {
+      "area": "Per page",
+      "item": "Alt text",
+      "how": "Automatic",
+      "result": "P2.4"
+    },
+    {
+      "area": "Per page",
+      "item": "Keyboard focus visible",
+      "how": "Needs a person",
+      "result": "Needs a person"
+    },
+    {
+      "area": "Per page",
+      "item": "Colour contrast",
+      "how": "Partly automatic: Homepage only",
+      "result": "Passed"
+    },
+    {
+      "area": "Per page",
+      "item": "Unique titles",
+      "how": "Automatic",
+      "result": "P2.2"
+    },
+    {
+      "area": "Per page",
+      "item": "Meta descriptions",
+      "how": "Automatic",
+      "result": "P2.3"
+    },
+    {
+      "area": "Per page",
+      "item": "Canonical",
+      "how": "Automatic",
+      "result": "P0.5"
+    },
+    {
+      "area": "Per page",
+      "item": "Structured data (JSON-LD)",
+      "how": "Partly automatic: Homepage only",
+      "result": "Passed"
+    },
+    {
+      "area": "Per page",
+      "item": "Descriptive image file names",
+      "how": "Automatic",
+      "result": "P2.1"
+    },
+    {
+      "area": "Per page",
+      "item": "No \"#\" placeholder links; mailto links",
+      "how": "Automatic",
+      "result": "P2.5"
+    },
+    {
+      "area": "Per page",
+      "item": "Interactions and embeds work",
+      "how": "Partly automatic: Finds hidden content, blank embeds and errors; the feel needs a person",
+      "result": "P0.9, P1.3"
+    },
+    {
+      "area": "Per page",
+      "item": "Images compressed, lazy loading",
+      "how": "Automatic",
+      "result": "Passed"
+    },
+    {
+      "area": "Per page",
+      "item": "No layout shift",
+      "how": "Partly automatic: Homepage only",
+      "result": "Passed"
+    },
+    {
+      "area": "Per page",
+      "item": "CMS slugs and pagination",
+      "how": "Partly automatic: Old slugs only",
+      "result": "P0.3"
+    }
+  ],
+  "launchDay": {
+    "before": [
+      "Every P0 item is fixed, merged and checked on the preview. Re-run launch-check against the preview and confirm no P0 items remain.",
+      "Back up the Webflow site, and keep its plan for 30 days as a rollback. Don't delete it or its assets until nothing loads from its CDN.",
+      "Add the domain to Cloudflare (free plan). Before changing nameservers, check every record below exists in Cloudflare's DNS tab, especially MX (Google Workspace), SPF, DKIM, DMARC and verification TXT records. Set the website records to DNS only until the switch.",
+      "Lower the TTL on the current A and CNAME records to 300 seconds a day ahead, if the DNS host allows it."
+    ],
+    "switch": [
+      "At the domain registrar, change the nameservers from SiteGround to the two Cloudflare gives you.",
+      "In the Pages project, add www.example-studio.test and example-studio.test as custom domains, then add a 301 from example-studio.test to www.example-studio.test (a Cloudflare redirect rule).",
+      "Wait for the certificate, then load https://example-studio.test: it should 301 to https://www.example-studio.test in a single hop."
+    ],
+    "after": [
+      "Run launch-check https://www.example-studio.test --urls old-urls.txt to confirm redirects, canonicals and tracking on the real domain. old-urls.txt is in this report's folder: every URL the live site served on the day of this run.",
+      "Check GA4 Realtime shows visits and the Meta Pixel fires (Events Manager test events).",
+      "Send a test enquiry, and keep an eye on form submissions for the first 48 hours.",
+      "Submit the sitemap in Google Search Console and inspect the homepage and two key pages; watch the Pages and Not found reports for two weeks.",
+      "Confirm 127.0.0.1:4102 still sends X-Robots-Tag: noindex and the real domain doesn't.",
+      "After 30 days with no rollback, cancel the Webflow plan."
+    ]
+  },
+  "needsPerson": [
+    "Send a real test enquiry from every form and confirm it reaches the right inbox; check spam settings and submission limits.",
+    "In GTM Preview mode (or GA4 DebugView), confirm each tag fires once per page view, then check GA4 Realtime and Meta Events Manager after launch.",
+    "If there is a cookie banner, confirm analytics and ads wait for consent.",
+    "Read every page for copy that is wrong or contradicts the offer; this tool only catches placeholder text.",
+    "Test on a real iPhone and Android phone, and in Safari, Firefox and Chrome: menus, forms, animations and embeds.",
+    "Tab through the header, menu and forms with the keyboard; focus must always be visible.",
+    "Back up the old site before the switch (site export and CMS CSVs)."
+  ],
+  "notes": [],
+  "errors": [],
+  "data": {
+    "parity": {
+      "results": [
+        {
+          "path": "/",
+          "via": [
+            "home",
+            "sitemap",
+            "link"
+          ],
+          "liveRedirected": false,
+          "liveFinal": "/",
+          "status": 200,
+          "error": null,
+          "hops": [],
+          "final": "/",
+          "verdict": "ok"
+        },
+        {
+          "path": "/work",
+          "via": [
+            "sitemap",
+            "link"
+          ],
+          "liveRedirected": false,
+          "liveFinal": "/work",
+          "status": 200,
+          "error": null,
+          "hops": [
+            {
+              "status": 308,
+              "to": "/work/"
+            }
+          ],
+          "final": "/work/",
+          "verdict": "slash"
+        },
+        {
+          "path": "/work/harbour-clinic",
+          "via": [
+            "sitemap",
+            "link"
+          ],
+          "liveRedirected": false,
+          "liveFinal": "/work/harbour-clinic",
+          "status": 200,
+          "error": null,
+          "hops": [
+            {
+              "status": 308,
+              "to": "/work/harbour-clinic/"
+            }
+          ],
+          "final": "/work/harbour-clinic/",
+          "verdict": "slash"
+        },
+        {
+          "path": "/work/coastal-dental",
+          "via": [
+            "sitemap",
+            "link"
+          ],
+          "liveRedirected": false,
+          "liveFinal": "/work/coastal-dental",
+          "status": 200,
+          "error": null,
+          "hops": [
+            {
+              "status": 308,
+              "to": "/work/coastal-dental/"
+            }
+          ],
+          "final": "/work/coastal-dental/",
+          "verdict": "slash"
+        },
+        {
+          "path": "/services/healthcare",
+          "via": [
+            "sitemap"
+          ],
+          "liveRedirected": false,
+          "liveFinal": "/services/healthcare",
+          "status": 404,
+          "error": null,
+          "hops": [],
+          "final": "/services/healthcare",
+          "verdict": "missing",
+          "suggestion": null
+        },
+        {
+          "path": "/services/websites",
+          "via": [
+            "sitemap",
+            "link"
+          ],
+          "liveRedirected": false,
+          "liveFinal": "/services/websites",
+          "status": 200,
+          "error": null,
+          "hops": [
+            {
+              "status": 301,
+              "to": "/services/web-design/"
+            }
+          ],
+          "final": "/services/web-design/",
+          "verdict": "redirect"
+        },
+        {
+          "path": "/contact",
+          "via": [
+            "sitemap",
+            "link"
+          ],
+          "liveRedirected": false,
+          "liveFinal": "/contact",
+          "status": 200,
+          "error": null,
+          "hops": [
+            {
+              "status": 308,
+              "to": "/contact/"
+            }
+          ],
+          "final": "/contact/",
+          "verdict": "slash"
+        },
+        {
+          "path": "/blog",
+          "via": [
+            "sitemap",
+            "link"
+          ],
+          "liveRedirected": false,
+          "liveFinal": "/blog",
+          "status": 200,
+          "error": null,
+          "hops": [
+            {
+              "status": 308,
+              "to": "/blog/"
+            }
+          ],
+          "final": "/blog/",
+          "verdict": "slash"
+        },
+        {
+          "path": "/post/why-your-clinic-needs-a-faster-site",
+          "via": [
+            "sitemap",
+            "link"
+          ],
+          "liveRedirected": false,
+          "liveFinal": "/post/why-your-clinic-needs-a-faster-site",
+          "status": 404,
+          "error": null,
+          "hops": [],
+          "final": "/post/why-your-clinic-needs-a-faster-site",
+          "verdict": "missing",
+          "suggestion": {
+            "path": "/post/clinic-site-speed",
+            "confidence": "medium",
+            "score": 0.58
+          }
+        },
+        {
+          "path": "/post/five-landing-page-mistakes",
+          "via": [
+            "sitemap",
+            "link"
+          ],
+          "liveRedirected": false,
+          "liveFinal": "/post/five-landing-page-mistakes",
+          "status": 404,
+          "error": null,
+          "hops": [],
+          "final": "/post/five-landing-page-mistakes",
+          "verdict": "missing",
+          "suggestion": {
+            "path": "/post/landing-page-mistakes",
+            "confidence": "high",
+            "score": 1
+          }
+        },
+        {
+          "path": "/post/webflow-vs-wordpress",
+          "via": [
+            "sitemap",
+            "link"
+          ],
+          "liveRedirected": false,
+          "liveFinal": "/post/webflow-vs-wordpress",
+          "status": 404,
+          "error": null,
+          "hops": [],
+          "final": "/post/webflow-vs-wordpress",
+          "verdict": "missing",
+          "suggestion": {
+            "path": "/post/webflow-vs-wordpress-2026",
+            "confidence": "high",
+            "score": 0.99
+          }
+        },
+        {
+          "path": "/post/our-2025-year-in-review",
+          "via": [
+            "sitemap",
+            "link"
+          ],
+          "liveRedirected": false,
+          "liveFinal": "/post/our-2025-year-in-review",
+          "status": 200,
+          "error": null,
+          "hops": [
+            {
+              "status": 308,
+              "to": "/post/our-2025-year-in-review/"
+            }
+          ],
+          "final": "/post/our-2025-year-in-review/",
+          "verdict": "slash"
+        },
+        {
+          "path": "/about",
+          "via": [
+            "sitemap",
+            "link"
+          ],
+          "liveRedirected": false,
+          "liveFinal": "/about",
+          "status": 200,
+          "error": null,
+          "hops": [
+            {
+              "status": 308,
+              "to": "/about/"
+            }
+          ],
+          "final": "/about/",
+          "verdict": "slash"
+        },
+        {
+          "path": "/medical",
+          "via": [
+            "sitemap",
+            "link"
+          ],
+          "liveRedirected": false,
+          "liveFinal": "/medical",
+          "status": 200,
+          "error": null,
+          "hops": [
+            {
+              "status": 308,
+              "to": "/medical/"
+            }
+          ],
+          "final": "/medical/",
+          "verdict": "slash"
+        },
+        {
+          "path": "/team",
+          "via": [
+            "sitemap"
+          ],
+          "liveRedirected": false,
+          "liveFinal": "/team",
+          "status": 200,
+          "error": null,
+          "hops": [
+            {
+              "status": 302,
+              "to": "/about/"
+            }
+          ],
+          "final": "/about/",
+          "verdict": "temporary"
+        },
+        {
+          "path": "/portfolio",
+          "via": [
+            "sitemap"
+          ],
+          "liveRedirected": false,
+          "liveFinal": "/portfolio",
+          "status": 200,
+          "error": null,
+          "hops": [
+            {
+              "status": 301,
+              "to": "/work"
+            },
+            {
+              "status": 308,
+              "to": "/work/"
+            }
+          ],
+          "final": "/work/",
+          "verdict": "chain"
+        },
+        {
+          "path": "/privacy",
+          "via": [
+            "link"
+          ],
+          "liveRedirected": false,
+          "liveFinal": "/privacy",
+          "status": 200,
+          "error": null,
+          "hops": [
+            {
+              "status": 308,
+              "to": "/privacy/"
+            }
+          ],
+          "final": "/privacy/",
+          "verdict": "slash"
+        }
+      ],
+      "redirectLines": [
+        "/post/why-your-clinic-needs-a-faster-site /post/clinic-site-speed 301",
+        "/post/five-landing-page-mistakes /post/landing-page-mistakes 301",
+        "/post/webflow-vs-wordpress /post/webflow-vs-wordpress-2026 301"
+      ],
+      "changes": [
+        [
+          "/work/harbour-clinic",
+          "Title",
+          "Harbour Clinic | Example Studio",
+          "Project | Example Studio"
+        ],
+        [
+          "/work/coastal-dental",
+          "Title",
+          "Coastal Dental | Example Studio",
+          "Project | Example Studio"
+        ],
+        [
+          "/services/websites",
+          "Description",
+          "Website design and development in Webflow.",
+          "Website design and development in Webflow and Astro."
+        ],
+        [
+          "/about",
+          "Description",
+          "A two-person studio on the South Coast.",
+          "(none)"
+        ]
+      ],
+      "oldCount": 17,
+      "oldPaths": [
+        "/",
+        "/work",
+        "/work/harbour-clinic",
+        "/work/coastal-dental",
+        "/services/healthcare",
+        "/services/websites",
+        "/contact",
+        "/blog",
+        "/post/why-your-clinic-needs-a-faster-site",
+        "/post/five-landing-page-mistakes",
+        "/post/webflow-vs-wordpress",
+        "/post/our-2025-year-in-review",
+        "/about",
+        "/medical",
+        "/team",
+        "/portfolio",
+        "/privacy"
+      ]
+    },
+    "urls": {
+      "styles": {
+        "live": {
+          "style": "noslash",
+          "counts": {
+            "noslash": 16
+          },
+          "total": 16,
+          "mixed": false
+        },
+        "served": {
+          "style": "slash",
+          "counts": {
+            "slash": 14
+          },
+          "total": 14,
+          "mixed": false
+        },
+        "canonicals": {
+          "style": "slash",
+          "counts": {
+            "slash": 14
+          },
+          "total": 14,
+          "mixed": false
+        },
+        "sitemap": {
+          "style": "slash",
+          "counts": {
+            "slash": 15
+          },
+          "total": 15,
+          "mixed": false
+        },
+        "links": {
+          "style": "slash",
+          "counts": {
+            "noslash": 7,
+            "slash": 9
+          },
+          "total": 16,
+          "mixed": true
+        },
+        "behaviour": {
+          "kind": "permanent",
+          "status": 308,
+          "probes": [
+            {
+              "path": "/work/",
+              "other": "/work",
+              "status": 308,
+              "location": "/work/"
+            },
+            {
+              "path": "/blog/",
+              "other": "/blog",
+              "status": 308,
+              "location": "/blog/"
+            },
+            {
+              "path": "/about/",
+              "other": "/about",
+              "status": 308,
+              "location": "/about/"
+            }
+          ]
+        }
+      }
+    },
+    "indexing": {
+      "headerNoindex": 0,
+      "metaNoindex": 0,
+      "robotsAllowsAll": true,
+      "distinct": true
+    },
+    "tracking": {
+      "live": [
+        {
+          "type": "gtm",
+          "id": "GTM-TEST123",
+          "via": "script",
+          "pages": 17
+        },
+        {
+          "type": "ga4",
+          "id": "G-TESTGA4X1",
+          "via": "script",
+          "pages": 17
+        },
+        {
+          "type": "meta-pixel",
+          "id": "1234567890123456",
+          "via": "script",
+          "pages": 17
+        }
+      ],
+      "preview": [],
+      "liveConsent": [],
+      "previewConsent": [],
+      "stack": "Cloudflare Pages"
+    },
+    "forms": {
+      "forms": [
+        {
+          "pages": [
+            "/contact/"
+          ],
+          "action": "https://api.web3forms.com/submit",
+          "service": "Web3Forms"
+        }
+      ]
+    },
+    "assets": {
+      "assets": 41,
+      "ownChecked": 5
+    },
+    "content": null,
+    "render": {
+      "rendered": [
+        "/",
+        "/work/",
+        "/services/web-design/",
+        "/about/",
+        "/blog/",
+        "/contact/"
+      ]
+    },
+    "dns": {
+      "provider": "SiteGround",
+      "mail": "Google Workspace",
+      "apexOn": {
+        "platform": "Webflow",
+        "value": "198.202.211.1"
+      },
+      "wwwOn": {
+        "platform": "Webflow",
+        "value": "cdn.webflow.com"
+      },
+      "rows": [
+        [
+          "example-studio.test",
+          "A",
+          "198.202.211.1"
+        ],
+        [
+          "example-studio.test",
+          "NS",
+          "ns1.siteground.net"
+        ],
+        [
+          "example-studio.test",
+          "NS",
+          "ns2.siteground.net"
+        ],
+        [
+          "example-studio.test",
+          "MX",
+          "1 aspmx.l.google.com"
+        ],
+        [
+          "example-studio.test",
+          "MX",
+          "5 alt1.aspmx.l.google.com"
+        ],
+        [
+          "example-studio.test",
+          "MX",
+          "10 alt3.aspmx.l.google.com"
+        ],
+        [
+          "example-studio.test",
+          "TXT",
+          "v=spf1 include:_spf.google.com ~all"
+        ],
+        [
+          "example-studio.test",
+          "TXT",
+          "google-site-verification=Xx1Yy2Zz3-example-verification-token"
+        ],
+        [
+          "www.example-studio.test",
+          "CNAME",
+          "cdn.webflow.com"
+        ],
+        [
+          "_dmarc.example-studio.test",
+          "TXT",
+          "v=DMARC1; p=none; rua=mailto:dmarc-reports@example-studio.test"
+        ]
+      ],
+      "source": "records file",
+      "names": {
+        "apex": "example-studio.test",
+        "www": "www.example-studio.test",
+        "dmarc": "_dmarc.example-studio.test",
+        "dkimGoogle": "google._domainkey.example-studio.test",
+        "dkimMs": "selector1._domainkey.example-studio.test"
+      }
+    },
+    "lighthouse": {
+      "errors": [],
+      "version": "13.9.1",
+      "table": [
+        {
+          "key": "performance",
+          "mobile": 100,
+          "desktop": 100
+        },
+        {
+          "key": "accessibility",
+          "mobile": 100,
+          "desktop": 100
+        },
+        {
+          "key": "best-practices",
+          "mobile": 96,
+          "desktop": 96
+        },
+        {
+          "key": "seo",
+          "mobile": 100,
+          "desktop": 100
+        }
+      ],
+      "metrics": {
+        "lcp": {
+          "value": 750.7007000000001,
+          "display": "0.8 s",
+          "score": 1
+        },
+        "fcp": {
+          "value": 750.7007000000001,
+          "display": "0.8 s",
+          "score": 1
+        },
+        "tbt": {
+          "value": 0,
+          "display": "0 ms",
+          "score": 1
+        },
+        "cls": {
+          "value": 0,
+          "display": "0",
+          "score": 1
+        },
+        "si": {
+          "value": 750.7007000000001,
+          "display": "0.8 s",
+          "score": 1
+        }
+      },
+      "budget": 80
+    }
+  }
+}

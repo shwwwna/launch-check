@@ -1,0 +1,24 @@
+{
+  "name": "launch-check",
+  "version": "0.1.0",
+  "description": "Pre-launch and migration checker: compares a live site with its replacement and writes a P0/P1/P2 fix plan with Claude Code prompts.",
+  "type": "module",
+  "bin": {
+    "launch-check": "bin/launch-check.js"
+  },
+  "engines": {
+    "node": ">=22.19"
+  },
+  "scripts": {
+    "test": "node --test --test-concurrency=1 \"test/**/*.test.js\"",
+    "fixtures": "node test/serve-fixtures.js"
+  },
+  "license": "MIT",
+  "private": true,
+  "dependencies": {
+    "cheerio": "^1.2.0",
+    "chrome-launcher": "^1.2.3",
+    "lighthouse": "^13.9.1",
+    "playwright-core": "^1.63.0"
+  }
+}

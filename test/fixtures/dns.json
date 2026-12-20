@@ -1,0 +1,16 @@
+{
+  "apex": {
+    "A": ["198.202.211.1"],
+    "NS": ["ns1.siteground.net", "ns2.siteground.net"],
+    "MX": [
+      { "priority": 1, "exchange": "aspmx.l.google.com" },
+      { "priority": 5, "exchange": "alt1.aspmx.l.google.com" },
+      { "priority": 10, "exchange": "alt3.aspmx.l.google.com" }
+    ],
+    "TXT": ["v=spf1 include:_spf.google.com ~all", "google-site-verification=Xx1Yy2Zz3-example-verification-token"]
+  },
+  "www": { "CNAME": ["cdn.webflow.com"] },
+  "dmarc": { "TXT": ["v=DMARC1; p=none; rua=mailto:dmarc-reports@example-studio.test"] },
+  "dkimGoogle": { "TXT": [] },
+  "dkimMs": { "CNAME": [] }
+}

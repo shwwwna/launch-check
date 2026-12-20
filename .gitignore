@@ -1,0 +1,5 @@
+node_modules/
+# Report folders from local runs (the default --out name). sample-report/ is kept on purpose.
+launch-check-*/
+*.log
+.DS_Store
