@@ -1,4 +1,5 @@
 // HTTP client that records every redirect hop, caches per run and limits concurrency.
+import { fetch as proxiedFetch, ProxyAgent } from 'undici';
 import { createLimiter } from './util/limit.js';
 
 export const USER_AGENT = 'Mozilla/5.0 (compatible; launch-check/0.1)';
@@ -28,14 +29,18 @@ async function readCapped(res, max) {
   return out + decoder.decode();
 }
 
-export function createFetcher({ concurrency = 6, timeout = 20000, userAgent = USER_AGENT, maxBody = 5_000_000 } = {}) {
+// proxy: an http:// proxy URL that every request must go through. Without it, requests go out directly.
+export function createFetcher({ concurrency = 6, timeout = 20000, userAgent = USER_AGENT, maxBody = 5_000_000, proxy = null } = {}) {
   const limit = createLimiter(concurrency);
+  // Tunnel plain http too, so a refusal by the proxy is a network error and never looks like the site's own answer.
+  const dispatcher = proxy ? new ProxyAgent({ uri: proxy, proxyTunnel: true }) : null;
+  const send = dispatcher ? (url, init) => proxiedFetch(url, { ...init, dispatcher }) : fetch;
   const cache = new Map();
   let requests = 0;
 
   async function once(url, method) {
     requests++;
-    return fetch(url, {
+    return send(url, {
       method,
       redirect: 'manual',
       headers: {

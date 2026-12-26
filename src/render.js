@@ -80,11 +80,13 @@ function probe(widgets) {
   return { widgets: found, overflow, culprit, ixHidden, docWidth: doc.scrollWidth, viewport: vw };
 }
 
-export async function renderPages({ urls, homeUrl, outDir, browser: browserOpts = {}, onProgress = () => {} }) {
-  const proxy = proxySettings();
+// proxy: { server, bypass: [] } to use instead of the one in the environment. sandbox: keep Chromium's own sandbox on.
+export async function renderPages({ urls, homeUrl, outDir, browser: browserOpts = {}, proxy = proxySettings(), sandbox = false, onProgress = () => {} }) {
   const browser = await chromium.launch({
     ...browserOpts,
-    args: ['--no-sandbox'],
+    chromiumSandbox: sandbox,
+    // WebRTC would otherwise send UDP around the proxy. Chromium reads the first switch, its headless shell the second.
+    args: proxy ? ['--webrtc-ip-handling-policy=disable_non_proxied_udp', '--force-webrtc-ip-handling-policy=disable_non_proxied_udp'] : [],
     proxy: proxy ? { server: proxy.server, bypass: proxy.bypass.join(',') || undefined } : undefined,
   });
   const results = [];

@@ -93,11 +93,14 @@ export async function runCheck(opts) {
     chrome = null,
     concurrency = 6,
     external = false,
+    proxy = null,
+    sandbox = false,
+    maxBody = undefined,
     now = new Date(),
     log = () => {},
   } = opts;
   const started = Date.now();
-  const fetcher = createFetcher({ concurrency });
+  const fetcher = createFetcher({ concurrency, proxy, maxBody });
   const errors = [];
   const notes = [];
 
@@ -111,26 +114,26 @@ export async function runCheck(opts) {
   // Live site first: its URLs are the ones that must keep working.
   let live = null;
   if (liveUrl) {
-    log(`Crawling the live site: ${liveUrl}`);
+    log(`Crawling the live site: ${liveUrl}`, { step: 'live', n: 0 });
     const liveHost = new URL(liveUrl).host;
     productionHosts.add(liveHost);
-    live = await crawlSite({ label: 'live', start: liveUrl, fetcher, productionHosts, maxPages, extraPaths: urls, onProgress: (n) => log(`  live: ${n} URLs`, { progress: true }) });
+    live = await crawlSite({ label: 'live', start: liveUrl, fetcher, productionHosts, maxPages, extraPaths: urls, onProgress: (n) => log(`  live: ${n} URLs`, { progress: true, step: 'live', n }) });
     for (const h of live.hosts) productionHosts.add(h);
     if (live.error) errors.push(`Live site: ${live.error}`);
   }
   if (!productionHosts.size) productionHosts.add(new URL(previewUrl).host);
 
-  log(liveUrl ? `Crawling the preview: ${previewUrl}` : `Crawling ${previewUrl}`);
-  const preview = await crawlSite({ label: 'preview', start: previewUrl, fetcher, productionHosts, maxPages, extraPaths: liveUrl ? [] : urls, onProgress: (n) => log(`  preview: ${n} URLs`, { progress: true }) });
+  log(liveUrl ? `Crawling the preview: ${previewUrl}` : `Crawling ${previewUrl}`, { step: 'preview', n: 0 });
+  const preview = await crawlSite({ label: 'preview', start: previewUrl, fetcher, productionHosts, maxPages, extraPaths: liveUrl ? [] : urls, onProgress: (n) => log(`  preview: ${n} URLs`, { progress: true, step: 'preview', n }) });
   if (preview.error) throw new Error(`Couldn't load the preview: ${preview.error}`);
 
   const browser = resolveBrowser(chrome);
   let render = null;
   if (renderCount > 0) {
     const pages = pickRenderPages(preview, renderCount);
-    log(`Rendering ${pages.length} pages in Chromium`);
+    log(`Rendering ${pages.length} pages in Chromium`, { step: 'render', n: 0 });
     try {
-      render = await renderPages({ urls: pages, homeUrl: preview.home?.finalUrl, outDir, browser, onProgress: (n) => log(`  rendered ${n}/${pages.length}`, { progress: true }) });
+      render = await renderPages({ urls: pages, homeUrl: preview.home?.finalUrl, outDir, browser, ...(proxy ? { proxy: { server: proxy, bypass: ['<-loopback>'] } } : {}), sandbox, onProgress: (n) => log(`  rendered ${n}/${pages.length}`, { progress: true, step: 'render', n }) });
     } catch (e) {
       errors.push(`Rendering failed: ${String(e.message || e).split('\n')[0]}`);
     }
@@ -193,7 +196,7 @@ export async function runCheck(opts) {
   const passes = [];
   const data = {};
   for (const [name, fn] of CHECKS) {
-    log(`Checking: ${name}`, { progress: true });
+    log(`Checking: ${name}`, { progress: true, step: 'checks' });
     try {
       const res = await fn(ctx);
       ctx.findingsSoFar.push(...res.findings);

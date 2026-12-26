@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Launch check: free website migration scan</title>
+<meta name="description" content="Compare your current website with the new one before you switch. See what would lose you enquiries, analytics or Google rankings on launch day.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Sofia+Sans+Condensed:wght@800&display=swap">
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<main>
+  <div class="hero">
+    <section class="ask">
+      <p class="name"><a href="/">Launch check</a></p>
+      <h1>What will break when you switch to the new site?</h1>
+      <p class="lede">Enter your current site and the new one. The scan compares them and finds what would lose you enquiries, analytics or Google rankings on launch day.</p>
+      <form id="form" novalidate>
+        <label for="old">Current site</label>
+        <input id="old" name="old" type="text" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="www.example.com" aria-describedby="old-error">
+        <p class="error" id="old-error" hidden></p>
+        <label for="new">New site, before it goes live</label>
+        <input id="new" name="new" type="text" inputmode="url" autocapitalize="none" autocorrect="off" spellcheck="false" autocomplete="off" placeholder="new-site.pages.dev" aria-describedby="new-error">
+        <p class="error" id="new-error" hidden></p>
+        <button id="go" type="submit">Scan both sites</button>
+        <p class="error" id="form-error" role="alert" hidden></p>
+        <noscript><p class="error">The scan needs JavaScript turned on.</p></noscript>
+      </form>
+      <p class="small">Free. Only scan sites you own or work on. It reads pages and never submits a form. Results stay at their own link for a day, then they're deleted.</p>
+    </section>
+
+    <section class="panel" id="panel" tabindex="-1" aria-label="Result">
+      <div id="example">
+        <p class="tag">Example, from two practice sites</p>
+        <p class="big"><b>9</b> <span>launch blockers</span></p>
+        <ol class="found">
+          <li><h2>The contact form can't send</h2><p>/contact/ still has a placeholder where the form's access key should be. Every enquiry would fail.</p></li>
+          <li><h2>Analytics would stop at launch</h2><p>The live site runs Google Tag Manager, GA4 and the Meta Pixel. The new site has no tracking at all.</p></li>
+          <li><h2>Four old URLs return 404</h2><p>Four addresses that work today have no page or redirect on the new site. Any links or rankings they have would be lost.</p></li>
+        </ol>
+        <p class="more">And 6 more.</p>
+      </div>
+
+      <div id="running" hidden>
+        <p class="tag" id="running-sites"></p>
+        <h2 class="state" id="running-title">Scanning</h2>
+        <ol class="steps" id="steps"></ol>
+        <p class="more">Keep this page open, or save its link and come back.</p>
+      </div>
+
+      <div id="failed" hidden>
+        <p class="tag" id="failed-sites"></p>
+        <h2 class="state">The scan couldn't finish</h2>
+        <p class="why" id="failed-why"></p>
+      </div>
+
+      <div id="done" hidden>
+        <p class="tag" id="done-sites"></p>
+        <p class="big"><b id="count"></b> <span id="count-label"></span></p>
+        <p class="why" id="clear" hidden>Nothing in this scan would stop the switch. Before you make it, send a test enquiry through every form and check that it arrives.</p>
+        <ol class="found" id="found"></ol>
+        <p class="more" id="more"></p>
+        <ul class="notes" id="notes"></ul>
+        <div class="next">
+          <h2 id="next-title"></h2>
+          <p id="next-text"></p>
+          <p class="actions"><a class="button" href="https://m.me/tuazonsheena" target="_blank" rel="noopener">Message SN Studio</a><button type="button" id="copy">Copy this result</button></p>
+        </div>
+      </div>
+      <p class="hide" id="status" role="status"></p>
+    </section>
+  </div>
+
+  <section class="band">
+    <h2>What it checks</h2>
+    <dl>
+      <div><dt>Old addresses</dt><dd>Every page on the current site still opens, or redirects, on the new one.</dd></div>
+      <div><dt>Forms</dt><dd>Missing keys, wrong hosts and endpoints that don't exist.</dd></div>
+      <div><dt>Tracking</dt><dd>Tag Manager, GA4, Meta Pixel and others made it across.</dd></div>
+      <div><dt>Google</dt><dd>Pages hidden from search, and canonicals or sitemaps that point at the preview.</dd></div>
+      <div><dt>Files</dt><dd>Images and files that still load from the old platform.</dd></div>
+      <div><dt>Domain</dt><dd>DNS records that break when the old plan ends.</dd></div>
+      <div><dt>In a browser</dt><dd>Blank widgets on three key pages, at desktop and phone sizes.</dd></div>
+    </dl>
+    <p class="small">It can't check that an enquiry arrives, that the words are right, or anything behind a password. Those still need a person.</p>
+  </section>
+</main>
+<footer class="band"><p>Made by <a href="https://bysnstudio.com">SN Studio</a>. Need a website?</p></footer>
+</body>
+</html>

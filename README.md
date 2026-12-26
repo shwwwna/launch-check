@@ -113,6 +113,29 @@ DNS is looked up with the system resolver, then DNS over HTTPS (dns.google). Whe
 }
 ```
 
+## Free scan page
+
+`web/` is a public page for the same checks. A visitor enters their current site and the new one. They see how many launch blockers (P0) there are and the first three, with a button to message SN Studio. The rest of the report and the fixes never leave the server.
+
+```sh
+npm run web        # then open http://localhost:4200
+```
+
+It isn't live anywhere yet. It needs a server that can run Node and Chromium, so static hosting such as Cloudflare Pages isn't enough.
+
+| Setting | What it does |
+| --- | --- |
+| `PORT`, `HOST` | Where it listens. Default `4200` on `127.0.0.1`. |
+| `IP_HEADER` | The header with the visitor's address, for the hourly limit. Behind Cloudflare, use `cf-connecting-ip`. Set it only if visitors can't reach the server directly, because they could fake it. |
+| `CHROME_SANDBOX=off` | Turns off Chromium's own sandbox. Leave it on: this page opens sites that strangers choose. It needs a user other than root. |
+
+How it stays safe and small (the numbers are in `DEFAULTS` in `web/server.js`):
+
+- **No private addresses.** The crawler and Chromium reach the internet only through `web/gate.js`, which refuses private addresses and any port except 80 and 443, redirects included.
+- **One process per scan,** stopped after three minutes. Two scans run at once and ten can wait.
+- **Limits:** 150 addresses per site, three pages opened in Chromium, 300 MB per scan and six scans an hour per visitor. Lighthouse is off.
+- **Little kept.** Results are held in memory for a day at a link that's hard to guess. A restart clears them. The log has counts and times, not addresses, except when the program itself fails and logs the error.
+
 ## Limits
 
 - It reads the HTML that servers send. Only the rendered pages (six by default) run JavaScript, so content that only appears after scripts run is checked on those pages alone.
@@ -137,7 +160,7 @@ The tool was built in a sandbox that could not reach real client sites. It is te
 - the decoys are not flagged (a working redirect, a honeypot field, Webflow asset names, menu toggles).
 
 ```sh
-npm test                          # unit and end-to-end, under 30 seconds
+npm test                          # unit, end-to-end and the free scan page, about a minute
 LC_TEST_LIGHTHOUSE=1 npm test     # also runs Lighthouse
 npm run fixtures                  # serve the practice sites on ports 4101 (live) and 4102 (preview)
 ```
@@ -153,6 +176,7 @@ src/checks/*.js         one module per area; each returns findings, passes and d
 src/findings.js         finding shape, priority order, wording helpers
 src/checklist.js        QA checklist mapping, needs-a-person list, launch-day steps
 src/report/             summary text, Markdown, HTML and file output
+web/                    the free scan page: server, scan process, network gate and public files
 test/                   unit tests, practice sites, end-to-end test
 ```
 

@@ -11,7 +11,8 @@
   },
   "scripts": {
     "test": "node --test --test-concurrency=1 \"test/**/*.test.js\"",
-    "fixtures": "node test/serve-fixtures.js"
+    "fixtures": "node test/serve-fixtures.js",
+    "web": "node web/server.js"
   },
   "license": "MIT",
   "private": true,
@@ -19,6 +20,7 @@
     "cheerio": "^1.2.0",
     "chrome-launcher": "^1.2.3",
     "lighthouse": "^13.9.1",
-    "playwright-core": "^1.63.0"
+    "playwright-core": "^1.63.0",
+    "undici": "^7.30.5"
   }
 }
