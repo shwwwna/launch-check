@@ -1,28 +1,27 @@
-// The front desk for scans on Cloudflare. The scanner is a container that sleeps when it's idle and forgets everything,
-// so requests, limits and results live here, in a Durable Object's storage. Plain logic, tested without Cloudflare.
+// The front desk for scans on Cloudflare: takes requests, keeps the limits, runs one scan at a time and stores results in
+// a Durable Object's storage. Plain logic, tested without Cloudflare.
 import { HOUR, checkRequest, overLimit } from '../rules.js';
 
-const DAY = 24 * HOUR;
+// The free plan's browser time, ten minutes a day, is what sets perDay.
 export const LIMITS = {
-  perHour: 6, // scans per visitor
-  perDay: 100, // scans in all, which caps the bill
-  waiting: 12, // the scanner runs two and queues ten
-  keepMs: DAY,
-  startMs: 3 * 60_000, // how long the scanner may take to wake up
-  giveUpMs: 25 * 60_000, // a full queue of slow sites takes about fifteen minutes
-  tickMs: 1500,
+  perHour: 4, // scans per visitor
+  perDay: 20, // scans in all
+  waiting: 8,
+  tries: 2, // a scan is started again if Cloudflare restarts this object partway
+  keepMs: 24 * HOUR,
 };
 
 const OURS = 'Something went wrong on our side. Try again in a few minutes.';
+const TOMORROW = "The free scan has reached today's limit. Try again tomorrow.";
 // 96 random bits in 16 characters: a result's link is the only thing protecting it.
 const randomId = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(12)))).replaceAll('+', '-').replaceAll('/', '_');
 const host = (url) => new URL(url).host;
 const isOpen = (s) => s.view.state !== 'done' && s.view.state !== 'failed';
 
-// storage: a Durable Object's storage. scanner: { ready(), running(), post(body), get(id) }, the last two giving { status, body }.
+// storage: a Durable Object's storage. scan({ old, new }, onStep): runs one and gives { result, warn } or { error }.
 export class Desk {
-  constructor({ storage, scanner, limits = {}, now = Date.now, id = randomId, log = console.log }) {
-    Object.assign(this, { storage, scanner, limits: { ...LIMITS, ...limits }, now, id, log });
+  constructor({ storage, scan, limits = {}, allow = [], now = Date.now, id = randomId, log = console.log }) {
+    Object.assign(this, { storage, scan, limits: { ...LIMITS, ...limits }, allow, now, id, log, current: null });
   }
 
   async scans() {
@@ -34,7 +33,7 @@ export class Desk {
   }
 
   async add(body, visitor) {
-    const asked = checkRequest(body);
+    const asked = checkRequest(body, this.allow);
     if (asked.error) return [400, asked];
     const { limits } = this;
     const now = this.now();
@@ -44,11 +43,10 @@ export class Desk {
     const over = overLimit(times, limits.perHour, now);
     if (over) return [429, { error: over }];
     const today = (await this.storage.get(day)) || 0;
-    if (today >= limits.perDay) return [503, { error: "The free scan has reached today's limit. Try again tomorrow." }];
-    const open = (await this.scans()).filter(isOpen);
-    if (open.length >= limits.waiting) return [503, { error: 'Too many scans are waiting right now. Try again in a few minutes.' }];
+    if (today >= limits.perDay) return [503, { error: TOMORROW }];
+    if ((await this.scans()).filter(isOpen).length >= limits.waiting) return [503, { error: 'Too many scans are waiting right now. Try again in a few minutes.' }];
 
-    const scan = { id: this.id(), old: asked.old, new: asked.new, at: now, ref: null, tries: 0, view: { state: 'queued', old: host(asked.old), new: host(asked.new), ahead: open.length } };
+    const scan = { id: this.id(), old: asked.old, new: asked.new, at: now, tries: 0, view: { state: 'queued', old: host(asked.old), new: host(asked.new) } };
     await this.storage.put({ [visits]: [...times, now], [day]: today + 1, [`scan:${scan.id}`]: scan });
     await this.storage.setAlarm(now);
     return [202, { id: scan.id }];
@@ -57,76 +55,62 @@ export class Desk {
   async view(id) {
     const scan = await this.storage.get(`scan:${id}`);
     if (!scan || this.now() - scan.at > this.limits.keepMs) return [404, { error: 'This result has expired. Results are kept for a day.' }];
-    return [200, scan.view];
+    if (!isOpen(scan)) return [200, scan.view];
+    // Nothing should be able to lose the alarm. If something does, a visitor waiting here sets it again.
+    if (!this.current && (await this.storage.getAlarm()) === null) await this.storage.setAlarm(this.now());
+    if (this.current?.id === id) return [200, { ...scan.view, step: this.current.step, n: this.current.n }];
+    if (scan.view.state !== 'queued') return [200, scan.view];
+    return [200, { ...scan.view, ahead: (await this.scans()).filter((s) => isOpen(s) && s.at < scan.at).length }];
   }
 
-  // Runs on an alarm: hands new scans to the scanner, copies back where each one is, and clears out old records.
+  // Runs on an alarm: the oldest waiting scan, then clearing out. Sets the next alarm.
   async tick() {
-    const open = (await this.scans()).filter(isOpen);
-    if (open.length) {
-      // Waking the scanner can take a while. If it slept or restarted, the scans it had are lost.
-      const slept = !this.scanner.running();
-      let up = true;
-      try {
-        await this.scanner.ready();
-      } catch (e) {
-        up = false;
-        this.log(`scanner not ready: ${e.message || e}`);
-      }
-      for (const scan of open) {
-        try {
-          await this.step(scan, { up, slept });
-        } catch (e) {
-          this.log(`scan step failed: ${e.message || e}`);
-        }
-      }
-    }
+    const scan = (await this.scans()).find(isOpen);
+    if (scan) await this.run(scan);
     await this.tidy();
   }
 
-  async step(scan, { up, slept }) {
-    const { limits } = this;
-    const age = this.now() - scan.at;
-    const fail = (error, why) => {
-      this.log(`scan failed: ${why}`);
-      scan.view = { state: 'failed', old: scan.view.old, new: scan.view.new, error };
+  async run(scan) {
+    const { old, new: fresh } = scan.view;
+    const end = (view) => {
+      scan.view = { ...view, old, new: fresh };
       return this.save(scan);
     };
-    if (age > limits.giveUpMs) return fail('The scan took too long, so it was stopped. Try again later.', 'gave up');
-    if (scan.ref && slept) scan.ref = null;
-    if (!up) return age > limits.startMs ? fail(OURS, 'the scanner did not start') : this.save(scan);
-
-    if (!scan.ref) {
-      if (scan.tries >= 2) return fail(OURS, 'the scanner stopped twice');
-      const { status, body } = await this.scanner.post({ old: scan.old, new: scan.new });
-      if (status === 503) return this.save(scan); // its queue is full, so ask again on the next tick
-      if (status !== 202) return fail(status === 400 ? body.error : OURS, `the scanner answered ${status}`);
-      scan.ref = body.id;
-      scan.tries++;
-      await this.save(scan);
+    if (scan.tries >= this.limits.tries) {
+      this.log('scan failed: it was interrupted too often');
+      return end({ state: 'failed', error: OURS });
     }
-
-    const { status, body } = await this.scanner.get(scan.ref);
-    if (status === 200) scan.view = body;
-    else if (status === 404) scan.ref = null; // it restarted: hand the scan over again
-    else throw new Error(`the scanner answered ${status}`);
-    return this.save(scan);
+    scan.tries++;
+    await end({ state: 'running', step: 'live', n: 0 });
+    this.current = { id: scan.id, step: 'live', n: 0 };
+    const started = this.now();
+    try {
+      const said = await this.scan({ old: scan.old, new: scan.new }, (step, n = 0) => (this.current = { id: scan.id, step, n }));
+      const took = `${Math.round((this.now() - started) / 1000)}s`;
+      const line = said.error ? `scan refused in ${took}: ${said.error}` : `scan done in ${took}: ${said.result.blockers} blockers, ${said.result.later} later${said.warn ? `. Incomplete: ${said.warn}` : ''}`;
+      this.log(line.replaceAll(old, '(current site)').replaceAll(fresh, '(new site)')); // the log doesn't keep who scanned what
+      await end(said.error ? { state: 'failed', error: said.error } : { state: 'done', result: said.result });
+    } catch (e) {
+      this.log(`scan crashed: ${e.stack || e}`);
+      if (scan.tries >= this.limits.tries) await end({ state: 'failed', error: OURS });
+    } finally {
+      this.current = null;
+    }
   }
 
   async tidy() {
-    const { limits } = this;
     const now = this.now();
     const old = [];
     for (const [key, times] of await this.storage.list({ prefix: 'visits:' })) if (now - times.at(-1) >= HOUR) old.push(key);
     const today = `day:${new Date(now).toISOString().slice(0, 10)}`;
     for (const key of (await this.storage.list({ prefix: 'day:' })).keys()) if (key !== today) old.push(key);
     const scans = await this.scans();
-    const kept = scans.filter((s) => now - s.at <= limits.keepMs);
+    const kept = scans.filter((s) => now - s.at <= this.limits.keepMs);
     for (const s of scans) if (!kept.includes(s)) old.push(`scan:${s.id}`);
     for (const key of old) await this.storage.delete(key);
 
-    if (kept.some(isOpen)) return this.storage.setAlarm(now + limits.tickMs);
-    // Nothing running: wake up once an hour at most, until the last record is gone.
-    if (kept.length || (await this.storage.list({ limit: 1 })).size) return this.storage.setAlarm(now + HOUR);
+    if (kept.some(isOpen)) return this.storage.setAlarm(now);
+    // Nothing waiting: wake up once an hour at most, until the last record is gone.
+    if ((await this.storage.list({ limit: 1 })).size) return this.storage.setAlarm(now + HOUR);
   }
 }

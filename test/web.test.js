@@ -7,6 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startFixtures } from './fixture-server.js';
 import { createFetcher } from '../src/http.js';
+import { proxiedSend } from '../src/proxy.js';
 import { resolveBrowser } from '../src/browser.js';
 import { renderPages } from '../src/render.js';
 import { isPublicAddress, openGate, resolvePublic } from '../web/gate.js';
@@ -44,7 +45,7 @@ test('the gate blocks private hosts, including through a redirect', async () => 
   const sitePort = await listen(site);
   const gate = await openGate({ allow: [`127.0.0.1:${sitePort}`] });
   try {
-    const fetcher = createFetcher({ proxy: gate.url });
+    const fetcher = createFetcher({ send: proxiedSend(gate.url) });
     const ok = await fetcher.get(`http://127.0.0.1:${sitePort}/`);
     assert.equal(ok.status, 200);
     for (const url of [`http://127.0.0.1:${secretPort}/`, `http://localhost:${secretPort}/`, `http://127.0.0.1:${sitePort}/jump`, 'http://169.254.169.254/latest/meta-data/', gate.url]) {
@@ -103,7 +104,7 @@ test('the gate closes at its download limit', async () => {
   const port = await listen(site);
   const gate = await openGate({ allow: [`127.0.0.1:${port}`], maxBytes: 80_000 });
   try {
-    const fetcher = createFetcher({ proxy: gate.url });
+    const fetcher = createFetcher({ send: proxiedSend(gate.url) });
     assert.equal((await fetcher.get(`http://127.0.0.1:${port}/a`)).status, 200);
     await fetcher.get(`http://127.0.0.1:${port}/b`);
     assert.equal(gate.state.full, true);

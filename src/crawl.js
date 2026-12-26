@@ -1,7 +1,6 @@
 // Crawls one site: robots.txt, sitemaps, then pages breadth-first from the homepage, sitemap and extra paths.
 import { parseRobots } from './robots.js';
 import { loadSitemaps } from './sitemap.js';
-import { extractFacts } from './html.js';
 import { detectPlatform, detectHosting } from './platforms.js';
 import { isAssetPath, toUrl } from './util/url.js';
 
@@ -79,8 +78,8 @@ export async function crawlSite({ label, start, fetcher, productionHosts = new S
         rec.error = r.error || null;
         rec.headers = pick(r.headers);
         rec.contentType = r.contentType || '';
-        if (r.status === 200 && /html/i.test(rec.contentType) && r.body) {
-          rec.facts = extractFacts(r.body, r.finalUrl);
+        if (r.facts) {
+          rec.facts = r.facts;
           for (const link of rec.facts.links) {
             const s = link.href && site.toSite(link.href);
             if (s && !isAssetPath(new URL(s).pathname)) enqueue(s, 'link');
@@ -97,7 +96,7 @@ export async function crawlSite({ label, start, fetcher, productionHosts = new S
 
   const probeUrl = `${origin}/launch-check-missing-${Math.random().toString(36).slice(2, 10)}`;
   const nf = await fetcher.get(probeUrl);
-  site.notFound = { url: probeUrl, status: nf.status, chain: nf.chain, finalUrl: nf.finalUrl, bytes: (nf.body || '').length, html: /html/i.test(nf.contentType || '') };
+  site.notFound = { url: probeUrl, status: nf.status, chain: nf.chain, finalUrl: nf.finalUrl, bytes: nf.bytes || 0, html: /html/i.test(nf.contentType || '') };
   return site;
 }
 

@@ -1,5 +1,5 @@
 // HTTP client that records every redirect hop, caches per run and limits concurrency.
-import { fetch as proxiedFetch, ProxyAgent } from 'undici';
+import { extractFacts } from './html.js';
 import { createLimiter } from './util/limit.js';
 
 export const USER_AGENT = 'Mozilla/5.0 (compatible; launch-check/0.1)';
@@ -29,17 +29,10 @@ async function readCapped(res, max) {
   return out + decoder.decode();
 }
 
-// proxy: an http:// proxy URL that every request must go through. Without it, requests go out directly.
-export function createFetcher({ concurrency = 6, timeout = 20000, userAgent = USER_AGENT, maxBody = 5_000_000, proxy = null } = {}) {
-  const limit = createLimiter(concurrency);
-  // Tunnel plain http too, so a refusal by the proxy is a network error and never looks like the site's own answer.
-  const dispatcher = proxy ? new ProxyAgent({ uri: proxy, proxyTunnel: true }) : null;
-  const send = dispatcher ? (url, init) => proxiedFetch(url, { ...init, dispatcher }) : fetch;
-  const cache = new Map();
-  let requests = 0;
-
+// Follows one URL to its end. Pages come back as `facts`, not HTML: keeping every page's source takes too much memory.
+// send: what to use in place of fetch, such as proxiedSend().
+export function createFollow({ timeout = 20000, userAgent = USER_AGENT, maxBody = 5_000_000, send = fetch } = {}) {
   async function once(url, method) {
-    requests++;
     return send(url, {
       method,
       redirect: 'manual',
@@ -51,7 +44,7 @@ export function createFetcher({ concurrency = 6, timeout = 20000, userAgent = US
     });
   }
 
-  async function follow(url, method, wantBody, maxHops) {
+  return async function follow(url, { method = 'GET', body: wantBody = true, maxHops = 10 } = {}) {
     const chain = [];
     const seen = new Set();
     let current = url;
@@ -96,14 +89,32 @@ export function createFetcher({ concurrency = 6, timeout = 20000, userAgent = US
       } else {
         await res.body?.cancel().catch(() => {});
       }
-      return { url, chain, finalUrl: current, status: res.status, headers, contentType, body };
+      const done = { url, chain, finalUrl: current, status: res.status, headers, contentType, body, bytes: body?.length || 0 };
+      if (res.status === 200 && body && /html/i.test(contentType)) Object.assign(done, { body: null, facts: extractFacts(body, current) });
+      return done;
     }
     return { url, chain, finalUrl: current, status: 0, error: 'too many redirects', headers: {} };
-  }
+  };
+}
+
+// follow: how to read one URL, when that isn't done here. Otherwise the options are createFollow's.
+export function createFetcher({ concurrency = 6, follow, ...options } = {}) {
+  const limit = createLimiter(concurrency);
+  const read = follow || createFollow(options);
+  const cache = new Map();
+  let requests = 0;
 
   function request(url, { method = 'GET', body = true, maxHops = 10 } = {}) {
     const key = `${method} ${body ? 'b' : '-'} ${maxHops} ${url}`;
-    if (!cache.has(key)) cache.set(key, limit(() => follow(url, method, body, maxHops)));
+    if (!cache.has(key)) {
+      cache.set(
+        key,
+        limit(() => {
+          requests++;
+          return read(url, { method, body, maxHops });
+        }),
+      );
+    }
     return cache.get(key);
   }
 

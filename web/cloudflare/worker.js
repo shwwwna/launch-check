@@ -1,55 +1,42 @@
-// launch.bysnstudio.com on Cloudflare. The page's files are served straight from web/public, so opening the page
-// costs nothing. /api goes to one Durable Object, which wakes the scanner container only when there's a scan to run.
+// launch.bysnstudio.com on Cloudflare's free plan. The page's files are served straight from web/public. /api goes to one
+// ScanDesk object, which runs scans one at a time.
 import { DurableObject } from 'cloudflare:workers';
 import { Desk } from './desk.js';
+import { readPages } from './reader.js';
+import { scan } from './scan.js';
 import { visitorKey } from '../rules.js';
-
-const PORT = 8080;
-const IDLE_MS = 3 * 60_000; // how long the scanner stays awake after the last scan
-const SIZE = { vcpu: 1, memoryMib: 4096, diskMb: 6000 };
 
 const json = (status, body, headers = {}) =>
   new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...headers } });
 
+export class PageReader extends DurableObject {
+  read(jobs) {
+    return readPages(jobs);
+  }
+}
+
+async function openBrowser(binding) {
+  // Loaded only when a scan gets this far: it's large.
+  const { launch } = await import('@cloudflare/playwright');
+  try {
+    return await launch(binding);
+  } catch (e) {
+    // The free plan opens one browser every 20 seconds. Once the day's time is used up, waiting doesn't help.
+    if (!/429|rate limit/i.test(e.message) || /today/i.test(e.message)) throw e;
+    await scheduler.wait(21_000);
+    return launch(binding);
+  }
+}
+
 export class ScanDesk extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
-    const { container } = ctx;
-    if (container.running) ctx.blockConcurrencyWhile(() => container.setInactivityTimeout(IDLE_MS));
-
-    const ask = async (path, init) => {
-      const res = await container.getTcpPort(PORT).fetch(`http://scanner${path}`, { ...init, signal: AbortSignal.timeout(10_000) });
-      return { status: res.status, body: await res.json() };
-    };
+    const allow = env.ALLOW ? env.ALLOW.split(',') : []; // local tests only: hosts to scan that aren't public
+    const call = (lane, jobs) => env.READER.getByName(`reader-${lane}`).read(jobs);
     this.desk = new Desk({
       storage: ctx.storage,
-      scanner: {
-        running: () => container.running,
-        async ready() {
-          if (!container.running) {
-            container.start({ image: container.images.scanner, instance: SIZE, enableInternet: true, env: { CHROME_SANDBOX: env.CHROME_SANDBOX || 'on' } });
-            // Without this, a failed start is an unhandled error. The loop below reports it.
-            container.monitor().catch((e) => console.log(`scanner stopped: ${e.message || e}`));
-          }
-          await container.setInactivityTimeout(IDLE_MS);
-          let last;
-          for (const end = Date.now() + 60_000; Date.now() < end; ) {
-            try {
-              const res = await container.getTcpPort(PORT).fetch('http://scanner/icon.svg', { signal: AbortSignal.timeout(2000) });
-              await res.body?.cancel();
-              if (res.ok) return;
-              last = new Error(`it answered ${res.status}`);
-            } catch (e) {
-              last = e;
-            }
-            if (!container.running) break;
-            await scheduler.wait(300);
-          }
-          throw last;
-        },
-        post: (body) => ask('/api/scans', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }),
-        get: (id) => ask(`/api/scans/${id}`),
-      },
+      allow,
+      scan: (job, onStep) => scan(job, { call, allow, onStep, openBrowser: () => openBrowser(env.BROWSER) }),
     });
   }
 

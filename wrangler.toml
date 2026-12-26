@@ -1,7 +1,8 @@
-# The free scan page at launch.bysnstudio.com. Needs the Workers Paid plan, because the scanner is a container.
+# The free scan page at launch.bysnstudio.com. Everything here is on Cloudflare's free plan.
 name = "launch-check"
 main = "web/cloudflare/worker.js"
 compatibility_date = "2026-12-01"
+compatibility_flags = ["nodejs_compat", "global_fetch_strictly_public"]
 workers_dev = false
 preview_urls = false
 
@@ -9,18 +10,22 @@ preview_urls = false
 directory = "./web/public"
 binding = "ASSETS"
 
-[[containers]]
-class_name = "ScanDesk"
-scheduling_policy = "durable_object"
-
-[containers.images.scanner]
-dockerfile = "./Dockerfile"
+[browser]
+binding = "BROWSER"
 
 [[durable_objects.bindings]]
 name = "DESK"
 class_name = "ScanDesk"
 
+[[durable_objects.bindings]]
+name = "READER"
+class_name = "PageReader"
+
 [exports.ScanDesk]
+type = "durable-object"
+storage = "sqlite"
+
+[exports.PageReader]
 type = "durable-object"
 storage = "sqlite"
 

@@ -1,7 +1,4 @@
 // DNS records for the production domain: system resolver, then DNS over HTTPS, or a JSON file.
-import { Resolver } from 'node:dns/promises';
-import { readFile } from 'node:fs/promises';
-
 const METHOD = { A: 'resolve4', AAAA: 'resolve6', CNAME: 'resolveCname', MX: 'resolveMx', TXT: 'resolveTxt', NS: 'resolveNs', CAA: 'resolveCaa' };
 const DOH_TYPE = { A: 1, NS: 2, CNAME: 5, MX: 15, TXT: 16, AAAA: 28, CAA: 257 };
 const EMPTY = new Set(['ENODATA', 'ENOTFOUND', 'NOTFOUND', 'ENOENT']);
@@ -45,6 +42,7 @@ function fromDoh(type, data) {
 }
 
 async function viaSystem(names) {
+  const { Resolver } = await import('node:dns/promises');
   const r = new Resolver({ timeout: 4000, tries: 2 });
   await r.resolve4('one.one.one.one'); // throws when this machine can't resolve public names
   const records = blank();
@@ -60,18 +58,20 @@ async function viaSystem(names) {
   return records;
 }
 
+// One DNS-over-HTTPS lookup: the values, [] when there are none, or null when the lookup failed.
+export async function ask(name, type) {
+  const res = await fetch(`https://dns.google/resolve?name=${encodeURIComponent(name)}&type=${type}`, {
+    headers: { accept: 'application/dns-json' },
+    signal: AbortSignal.timeout(6000),
+  });
+  if (!res.ok) throw new Error(`DoH ${res.status}`);
+  const j = await res.json();
+  if (j.Status === 3) return [];
+  if (j.Status !== 0) return null;
+  return (j.Answer || []).filter((a) => a.type === DOH_TYPE[type]).map((a) => fromDoh(type, a.data));
+}
+
 async function viaDoh(names) {
-  const ask = async (name, type) => {
-    const res = await fetch(`https://dns.google/resolve?name=${encodeURIComponent(name)}&type=${type}`, {
-      headers: { accept: 'application/dns-json' },
-      signal: AbortSignal.timeout(6000),
-    });
-    if (!res.ok) throw new Error(`DoH ${res.status}`);
-    const j = await res.json();
-    if (j.Status === 3) return [];
-    if (j.Status !== 0) return null;
-    return (j.Answer || []).filter((a) => a.type === DOH_TYPE[type]).map((a) => fromDoh(type, a.data));
-  };
   await ask('one.one.one.one', 'A');
   const records = blank();
   await Promise.all(
@@ -92,16 +92,20 @@ function fill(data) {
   return records;
 }
 
-export async function collectDns(domain, { fromFile } = {}) {
+// system: false goes straight to DNS over HTTPS.
+export async function collectDns(domain, { fromFile, system = true } = {}) {
   const names = dnsNames(domain);
   if (fromFile) {
+    const { readFile } = await import('node:fs/promises');
     const data = JSON.parse(await readFile(fromFile, 'utf8'));
     return { ok: true, source: 'records file', names, records: fill(data) };
   }
-  try {
-    return { ok: true, source: 'system DNS', names, records: await viaSystem(names) };
-  } catch {
-    // fall through
+  if (system) {
+    try {
+      return { ok: true, source: 'system DNS', names, records: await viaSystem(names) };
+    } catch {
+      // fall through
+    }
   }
   try {
     return { ok: true, source: 'DNS over HTTPS (dns.google)', names, records: await viaDoh(names) };

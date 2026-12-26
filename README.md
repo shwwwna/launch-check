@@ -135,21 +135,25 @@ How it stays safe and small (the numbers are in `DEFAULTS` in `web/server.js`):
 - **Limits:** 150 addresses per site, three pages opened in Chromium, 300 MB per scan and six scans an hour per visitor. Lighthouse is off.
 - **Little kept.** Results are held in memory for a day at a link that's hard to guess. A restart clears them. The log has counts and times, not addresses, except when the program itself fails and logs the error.
 
-### On Cloudflare
+### On Cloudflare, free
 
-`wrangler.toml` puts it at `launch.bysnstudio.com`. It needs the Workers Paid plan ($5 a month), because the scanner is a container.
+`wrangler.toml` puts it at `launch.bysnstudio.com` on Cloudflare's free plan. If a daily allowance runs out, scans stop until the next day (midnight UTC); nothing is charged.
 
-- `web/public/` is served straight from Cloudflare, so opening the page never wakes the scanner.
-- `web/cloudflare/` takes requests, keeps the limits and stores results for a day. The limits are in `LIMITS` in `desk.js`: six scans an hour per visitor and 100 a day in all. A visitor's IP address is kept for the hourly limit and deleted within about two hours.
-- `Dockerfile` is the scanner: this repo plus Chromium, one processor and 4 GB of memory. It wakes for a scan and sleeps three minutes after the last one.
+- `web/public/` is served straight from Cloudflare.
+- `ScanDesk` (`desk.js`, `scan.js`) takes requests, keeps the limits, runs one scan at a time and stores results for a day. If Cloudflare restarts it partway, the scan is run once more. A visitor's IP address is kept for the hourly limit and deleted within about two hours.
+- `PageReader` (`reader.js`) reads pages, up to four addresses in a call, and sends back only the facts the checks need. That keeps a scan inside the free plan's 50 requests a call and 128 MB of memory.
+- The browser is Cloudflare's Browser Run, which is free for ten minutes a day. If it can't open the site, the result says blank sections weren't checked.
 
-In the Cloudflare dashboard, connect this repo under Workers & Pages with the deploy command `npx wrangler deploy`. Every push to the production branch then builds the image and deploys. A deploy doesn't stop a scan that's running; the new image is used the next time the scanner wakes.
+| Limit | Where | Value |
+| --- | --- | --- |
+| Scans | `LIMITS` in `desk.js` | 4 an hour per visitor, 20 a day in all, 8 waiting |
+| Size | `SIZE` in `scan.js` | 100 addresses per site, 3 pages in the browser, 3 minutes |
 
-Cost, worked out from Cloudflare's prices in December 2026: about a third of a US cent a scan. The plan includes roughly the first 90 scans a month. At the full 100 a day it comes to about $9 a month on top of the $5, or about $25 if every scan ran to its time limit.
+In the Cloudflare dashboard, connect this repo under Workers & Pages with the deploy command `npx wrangler deploy`. Every push to the production branch then deploys.
 
-After a deploy, run one scan and look at the Worker's logs. `Incomplete: Rendering failed` means Chromium couldn't start, so blank sections weren't checked.
+After a deploy, run one scan and look at the Worker's logs. `Incomplete: Rendering failed` gives the reason the browser didn't open the site.
 
-To try it locally, with Docker running: `npx wrangler dev --var CHROME_SANDBOX:off`. Docker blocks Chromium's sandbox by default.
+To try it locally: `npx wrangler dev`. For the practice sites, take `global_fetch_strictly_public` out of `wrangler.toml` for the moment, run `npm run fixtures`, add `--var ALLOW:127.0.0.1:4101,127.0.0.1:4102`, and enter their full `http://` addresses. The simulator doesn't enforce the free plan's limits.
 
 ## Limits
 
@@ -186,14 +190,15 @@ npm run fixtures                  # serve the practice sites on ports 4101 (live
 
 ```text
 bin/launch-check.js     CLI entry
-src/run.js              crawl, render, Lighthouse and DNS, then the checks
+src/engine.js           crawl, render, Lighthouse and DNS, then the checks
+src/run.js              runs the engine on a computer
 src/checks/*.js         one module per area; each returns findings, passes and data
 src/findings.js         finding shape, priority order, wording helpers
 src/checklist.js        QA checklist mapping, needs-a-person list, launch-day steps
 src/report/             summary text, Markdown, HTML and file output
 web/                    the free scan page: server, scan process, network gate and public files
-web/cloudflare/         the Worker and storage in front of it on Cloudflare
+web/cloudflare/         the same page and scan on Cloudflare's free plan
 test/                   unit tests, practice sites, end-to-end test
 ```
 
-To add a check, write a module in `src/checks/` that returns `{ findings, passes, data }` and add it to `CHECKS` in `src/run.js`. Give its finding ids a place in `RANK` in `src/findings.js` and in the checklist.
+To add a check, write a module in `src/checks/` that returns `{ findings, passes, data }` and add it to `CHECKS` in `src/engine.js`. Give its finding ids a place in `RANK` in `src/findings.js` and in the checklist.
