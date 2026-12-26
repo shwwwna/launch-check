@@ -1,15 +1,14 @@
 // The free scan page: serves web/public, queues scans and runs each one in its own process.
 //   npm run web            then open http://localhost:4200
 import http from 'node:http';
-import net from 'node:net';
 import path from 'node:path';
 import { fork } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { HOUR, checkRequest, overLimit, visitorKey } from './rules.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const HOUR = 3_600_000;
 
 export const DEFAULTS = {
   maxPages: 150, // per site
@@ -18,7 +17,7 @@ export const DEFAULTS = {
   timeoutMs: 180_000,
   atOnce: 2,
   maxQueue: 10,
-  perHour: 6, // scans per visitor
+  perHour: 6, // scans per visitor; 0 for no limit
   keepMs: 24 * HOUR,
   sandbox: true,
   ipHeader: null, // e.g. cf-connecting-ip behind Cloudflare. Only set it when nothing can reach the server around the proxy.
@@ -36,37 +35,6 @@ const HEADERS = {
 
 const FILES = { '/': 'index.html', '/app.js': 'app.js', '/style.css': 'style.css', '/icon.svg': 'icon.svg' };
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' };
-
-// A typed address to a URL, or a sentence saying what's wrong with it.
-export function readAddress(value, which, allow = []) {
-  const text = typeof value === 'string' ? value.trim() : '';
-  if (!text) return { error: `Enter the ${which} site's address.` };
-  const wrong = { error: `The ${which} site's address doesn't look right. It should look like www.example.com.` };
-  if (text.length > 300 || /\s/.test(text)) return wrong;
-  let url;
-  try {
-    url = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : `https://${text}`);
-  } catch {
-    return wrong;
-  }
-  if (!/^https?:$/.test(url.protocol) || url.username || url.password) return wrong;
-  url.hash = '';
-  if (allow.includes(url.host)) return { url };
-  if (net.isIP(url.hostname.replace(/^\[|\]$/g, '')) || !/\.[a-z0-9-]{2,}\.?$/i.test(url.hostname)) return wrong;
-  if (url.port) return { error: `The ${which} site's address has a port number (:${url.port}). Only normal web addresses can be scanned.` };
-  return { url };
-}
-
-// One visitor: an IPv4 address, or an IPv6 /64, since one home connection holds that many addresses.
-export function visitorKey(ip) {
-  const address = String(ip || '').replace(/^::ffff:(?=\d+\.)/i, '');
-  if (net.isIP(address) !== 6) return address;
-  const [head, tail = ''] = address.toLowerCase().split('::');
-  const left = head ? head.split(':') : [];
-  const right = tail ? tail.split(':') : [];
-  const full = address.includes('::') ? [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right] : left;
-  return full.slice(0, 4).map((x) => x.replace(/^0+(?=.)/, '')).join(':');
-}
 
 async function readJson(req, max = 4000) {
   let body = '';
@@ -97,7 +65,7 @@ export async function createApp(options = {}) {
     if (answer.result) {
       Object.assign(scan, { state: 'done', result: answer.result });
       // No addresses in the log: the page says they aren't kept.
-      opts.log(`scan done in ${seconds}s: ${answer.result.blockers} blockers, ${answer.result.later} later`);
+      opts.log(`scan done in ${seconds}s: ${answer.result.blockers} blockers, ${answer.result.later} later${answer.warn ? `. Incomplete: ${answer.warn}` : ''}`);
     } else {
       Object.assign(scan, { state: 'failed', error: answer.error || 'Something went wrong on our side. Try again in a few minutes.' });
       opts.log(`scan failed after ${seconds}s: ${answer.crash || 'could not scan'}`);
@@ -143,17 +111,15 @@ export async function createApp(options = {}) {
   sweep.unref();
 
   function add(body, who) {
-    const old = readAddress(body?.old, 'current', opts.allow);
-    if (old.error) return [400, { error: old.error, field: 'old' }];
-    const fresh = readAddress(body?.new, 'new', opts.allow);
-    if (fresh.error) return [400, { error: fresh.error, field: 'new' }];
-    if (old.url.host === fresh.url.host) return [400, { error: 'Both addresses are the same site. Use the preview link your host gives you for the new one.', field: 'new' }];
+    const asked = checkRequest(body, opts.allow);
+    if (asked.error) return [400, asked];
     const now = Date.now();
     const times = (recent.get(who) || []).filter((t) => now - t < HOUR);
-    if (times.length >= opts.perHour) return [429, { error: `That's ${opts.perHour} scans in an hour, which is the limit. Try again in ${Math.ceil((HOUR - (now - times[0])) / 60_000)} minutes.` }];
+    const over = overLimit(times, opts.perHour, now);
+    if (over) return [429, { error: over }];
     if (queue.length >= opts.maxQueue) return [503, { error: 'Too many scans are waiting right now. Try again in a few minutes.' }];
     recent.set(who, [...times, now]);
-    const scan = { id: randomBytes(12).toString('base64url'), old: old.url.href, new: fresh.url.href, state: 'queued', createdAt: now };
+    const scan = { id: randomBytes(12).toString('base64url'), old: asked.old, new: asked.new, state: 'queued', createdAt: now };
     scans.set(scan.id, scan);
     queue.push(scan);
     next();
@@ -221,7 +187,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     console.error("Chromium's sandbox doesn't work as root, and this page opens sites that strangers choose. Run it as a normal user, or set CHROME_SANDBOX=off to accept the risk.");
     process.exit(2);
   }
-  const app = await createApp({ sandbox, ipHeader: process.env.IP_HEADER?.toLowerCase() || null });
+  const perHour = /^\d+$/.test(process.env.SCANS_PER_HOUR || '') ? Number(process.env.SCANS_PER_HOUR) : DEFAULTS.perHour;
+  const app = await createApp({ sandbox, perHour, ipHeader: process.env.IP_HEADER?.toLowerCase() || null });
   const port = await app.listen(Number(process.env.PORT || 4200), process.env.HOST || '127.0.0.1');
   console.log(`Free scan page: http://localhost:${port}`);
   for (const signal of ['SIGINT', 'SIGTERM']) process.once(signal, () => app.close().then(() => process.exit(0)));

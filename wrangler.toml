@@ -1,0 +1,37 @@
+# The free scan page at launch.bysnstudio.com. Needs the Workers Paid plan, because the scanner is a container.
+name = "launch-check"
+main = "web/cloudflare/worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = false
+preview_urls = false
+
+[assets]
+directory = "./web/public"
+binding = "ASSETS"
+
+[[containers]]
+class_name = "ScanDesk"
+scheduling_policy = "durable_object"
+
+[containers.images.scanner]
+dockerfile = "./Dockerfile"
+
+[[durable_objects.bindings]]
+name = "DESK"
+class_name = "ScanDesk"
+
+[exports.ScanDesk]
+type = "durable-object"
+storage = "sqlite"
+
+[observability]
+enabled = true
+
+# Only what the code logs. The automatic request logs could keep visitors' IP addresses.
+[observability.logs]
+enabled = true
+invocation_logs = false
+
+[[routes]]
+pattern = "launch.bysnstudio.com"
+custom_domain = true

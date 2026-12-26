@@ -68,7 +68,8 @@ export async function scan(job, onStep = () => {}) {
     const live = result.errors.find((e) => e.startsWith('Live site: '));
     if (live) return { error: cantOpen('current', job.old, live.slice('Live site: '.length)) };
     if (new URL(result.meta.liveOrigin).origin === new URL(result.meta.previewOrigin).origin) return { error: `Both addresses lead to ${hostOf(result.meta.liveOrigin)}. The new site may already be live, so there's nothing to compare.` };
-    return { result: freeResult(result, { maxPages }) };
+    // warn is for the server's log: what the engine couldn't do, such as opening the browser.
+    return { result: freeResult(result, { maxPages }), warn: result.errors.join('; ') };
   } catch (e) {
     if (gate.state.full) return { error: 'These sites are too big for the free scan.' };
     const m = /^Couldn't load the preview: (.*)/.exec(e.message);

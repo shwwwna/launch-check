@@ -10,7 +10,8 @@ import { createFetcher } from '../src/http.js';
 import { resolveBrowser } from '../src/browser.js';
 import { renderPages } from '../src/render.js';
 import { isPublicAddress, openGate, resolvePublic } from '../web/gate.js';
-import { createApp, readAddress, visitorKey } from '../web/server.js';
+import { readAddress, visitorKey } from '../web/rules.js';
+import { createApp } from '../web/server.js';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const listen = (server) => new Promise((r) => server.listen(0, '127.0.0.1', () => r(server.address().port)));
@@ -119,7 +120,7 @@ test('typed addresses', () => {
   assert.equal(href('http://example.com/shop#top'), 'http://example.com/shop');
   assert.equal(href('my-site.pages.dev'), 'https://my-site.pages.dev/');
   assert.equal(href('münchen.de'), 'https://xn--mnchen-3ya.de/');
-  for (const bad of ['', null, {}, 'localhost', '127.0.0.1', '0x7f.1', '2130706433', '[::1]', 'file:///etc/passwd', 'ftp://example.com', 'https://a:b@example.com', 'my site.com', 'example.com:8080', `${'a'.repeat(400)}.com`]) {
+  for (const bad of ['', null, {}, 'localhost', '127.0.0.1', '10.0.0.10', '0x7f.1', '2130706433', '[::1]', 'file:///etc/passwd', 'ftp://example.com', 'https://a:b@example.com', 'my site.com', 'example.com:8080', `${'a'.repeat(400)}.com`]) {
     assert.ok(readAddress(bad, 'new').error, String(bad));
   }
 });

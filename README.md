@@ -121,12 +121,11 @@ DNS is looked up with the system resolver, then DNS over HTTPS (dns.google). Whe
 npm run web        # then open http://localhost:4200
 ```
 
-It isn't live anywhere yet. It needs a server that can run Node and Chromium, so static hosting such as Cloudflare Pages isn't enough.
-
 | Setting | What it does |
 | --- | --- |
 | `PORT`, `HOST` | Where it listens. Default `4200` on `127.0.0.1`. |
 | `IP_HEADER` | The header with the visitor's address, for the hourly limit. Behind Cloudflare, use `cf-connecting-ip`. Set it only if visitors can't reach the server directly, because they could fake it. |
+| `SCANS_PER_HOUR` | Scans per visitor each hour. Default `6`; `0` for no limit. |
 | `CHROME_SANDBOX=off` | Turns off Chromium's own sandbox. Leave it on: this page opens sites that strangers choose. It needs a user other than root. |
 
 How it stays safe and small (the numbers are in `DEFAULTS` in `web/server.js`):
@@ -135,6 +134,22 @@ How it stays safe and small (the numbers are in `DEFAULTS` in `web/server.js`):
 - **One process per scan,** stopped after three minutes. Two scans run at once and ten can wait.
 - **Limits:** 150 addresses per site, three pages opened in Chromium, 300 MB per scan and six scans an hour per visitor. Lighthouse is off.
 - **Little kept.** Results are held in memory for a day at a link that's hard to guess. A restart clears them. The log has counts and times, not addresses, except when the program itself fails and logs the error.
+
+### On Cloudflare
+
+`wrangler.toml` puts it at `launch.bysnstudio.com`. It needs the Workers Paid plan ($5 a month), because the scanner is a container.
+
+- `web/public/` is served straight from Cloudflare, so opening the page never wakes the scanner.
+- `web/cloudflare/` takes requests, keeps the limits and stores results for a day. The limits are in `LIMITS` in `desk.js`: six scans an hour per visitor and 100 a day in all. A visitor's IP address is kept for the hourly limit and deleted within about two hours.
+- `Dockerfile` is the scanner: this repo plus Chromium, one processor and 4 GB of memory. It wakes for a scan and sleeps three minutes after the last one.
+
+In the Cloudflare dashboard, connect this repo under Workers & Pages with the deploy command `npx wrangler deploy`. Every push to the production branch then builds the image and deploys. A deploy doesn't stop a scan that's running; the new image is used the next time the scanner wakes.
+
+Cost, worked out from Cloudflare's prices in December 2026: about a third of a US cent a scan. The plan includes roughly the first 90 scans a month. At the full 100 a day it comes to about $9 a month on top of the $5, or about $25 if every scan ran to its time limit.
+
+After a deploy, run one scan and look at the Worker's logs. `Incomplete: Rendering failed` means Chromium couldn't start, so blank sections weren't checked.
+
+To try it locally, with Docker running: `npx wrangler dev --var CHROME_SANDBOX:off`. Docker blocks Chromium's sandbox by default.
 
 ## Limits
 
@@ -177,6 +192,7 @@ src/findings.js         finding shape, priority order, wording helpers
 src/checklist.js        QA checklist mapping, needs-a-person list, launch-day steps
 src/report/             summary text, Markdown, HTML and file output
 web/                    the free scan page: server, scan process, network gate and public files
+web/cloudflare/         the Worker and storage in front of it on Cloudflare
 test/                   unit tests, practice sites, end-to-end test
 ```
 
